@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Libraries;
+
+use CodeIgniter\Database\BaseConnection;
+
+/**
+ * Logika antrean produksi 2 jalur.
+ *
+ *  - REGULER : pekerjaan yang siap HARI INI (durasi <= batas). Urutan: durasi
+ *              paling singkat didahulukan (2 menit < 10 menit), jika durasi
+ *              sama berlaku FIFO (waktu_masuk paling awal).
+ *  - BESAR   : pekerjaan yang siap beberapa hari ke depan (durasi > batas).
+ *              Urutan: estimasi_siap paling awal, lalu durasi, lalu FIFO.
+ */
+class AntreanService
+{
+    public const KUNCI_BATAS = 'batas_pekerjaan_besar_menit';
+    public const BATAS_DEFAULT = 480; // 8 jam = 1 hari kerja
+
+    private BaseConnection $db;
+
+    public function __construct(?BaseConnection $db = null)
+    {
+        $this->db = $db ?? \Config\Database::connect();
+    }
+
+    public function batasBesar(): int
+    {
+        $row = $this->db->table('pengaturan')->where('kunci', self::KUNCI_BATAS)->get()->getRowArray();
+
+        return $row ? max(1, (int) $row['nilai']) : self::BATAS_DEFAULT;
+    }
+
+    public function simpanBatasBesar(int $menit): void
+    {
+        $menit = max(1, $menit);
+        $ada   = $this->db->table('pengaturan')->where('kunci', self::KUNCI_BATAS)->countAllResults();
+
+        if ($ada) {
+            $this->db->table('pengaturan')->where('kunci', self::KUNCI_BATAS)->update(['nilai' => (string) $menit]);
+        } else {
+            $this->db->table('pengaturan')->insert([
+                'kunci'      => self::KUNCI_BATAS,
+                'nilai'      => (string) $menit,
+                'keterangan' => 'Batas durasi (menit) antara Antrean Reguler dan Antrean Besar',
+            ]);
+        }
+
+        // Klasifikasi ulang antrean yang belum dikerjakan
+        $menunggu = $this->db->table('antrean')->where('status_antrean', 'MENUNGGU')->get()->getResultArray();
+        foreach ($menunggu as $a) {
+            $jenisBaru = $this->tentukanJenis((int) $a['durasi_menit'], $menit);
+            if ($jenisBaru !== $a['jenis_antrean']) {
+                $this->db->table('antrean')->where('id_antrean', $a['id_antrean'])->update([
+                    'jenis_antrean'  => $jenisBaru,
+                    'nomor_antrean'  => $this->nomorBerikutnya($jenisBaru),
+                ]);
+            }
+        }
+    }
+
+    public function tentukanJenis(int $durasiMenit, ?int $batas = null): string
+    {
+        $batas ??= $this->batasBesar();
+
+        return $durasiMenit > $batas ? 'BESAR' : 'REGULER';
+    }
+
+    /** Total estimasi durasi (menit) dari semua layanan di sebuah pesanan. */
+    public function hitungDurasiPesanan(int $idPesanan): int
+    {
+        $row = $this->db->table('detail_pesanan_layanan d')
+            ->select('SUM(l.estimasi_durasi_menit) AS total', false)
+            ->join('layanan l', 'l.id_layanan = d.id_layanan')
+            ->where('d.id_pesanan', $idPesanan)
+            ->get()
+            ->getRowArray();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+    public function nomorBerikutnya(string $jenis): string
+    {
+        $prefix = $jenis === 'BESAR' ? 'B' : 'A';
+        $rows   = $this->db->table('antrean')
+            ->select('nomor_antrean')
+            ->like('nomor_antrean', $prefix . '-', 'after')
+            ->get()
+            ->getResultArray();
+
+        $maks = 0;
+        foreach ($rows as $r) {
+            $maks = max($maks, (int) substr($r['nomor_antrean'], 2));
+        }
+
+        return sprintf('%s-%03d', $prefix, $maks + 1);
+    }
+
+    /**
+     * Membuat antrean untuk sebuah pesanan (idempoten: tidak membuat dobel).
+     * Mengembalikan id_antrean, atau null jika pesanan tidak punya layanan cetak.
+     */
+    public function buatUntukPesanan(int $idPesanan, ?string $waktuMasuk = null): ?int
+    {
+        $sudah = $this->db->table('antrean')->where('id_pesanan', $idPesanan)->get()->getRowArray();
+        if ($sudah) {
+            return (int) $sudah['id_antrean'];
+        }
+
+        $durasi = $this->hitungDurasiPesanan($idPesanan);
+        if ($durasi <= 0) {
+            return null; // pesanan hanya produk ATK, tidak perlu antrean produksi
+        }
+
+        $waktuMasuk ??= date('Y-m-d H:i:s');
+        $jenis       = $this->tentukanJenis($durasi);
+        $estimasi    = date('Y-m-d H:i:s', strtotime($waktuMasuk) + ($durasi * 60));
+
+        $this->db->table('antrean')->insert([
+            'tanggal_antrean' => date('Y-m-d', strtotime($waktuMasuk)),
+            'nomor_antrean'   => $this->nomorBerikutnya($jenis),
+            'status_antrean'  => 'MENUNGGU',
+            'jenis_antrean'   => $jenis,
+            'durasi_menit'    => $durasi,
+            'estimasi_siap'   => $estimasi,
+            'waktu_masuk'     => $waktuMasuk,
+            'id_pesanan'      => $idPesanan,
+        ]);
+        $idAntrean = (int) $this->db->insertID();
+
+        $this->db->table('pesanan')
+            ->where('id_pesanan', $idPesanan)
+            ->where('estimasi_selesai IS NULL', null, false)
+            ->update(['estimasi_selesai' => $estimasi]);
+
+        return $idAntrean;
+    }
+
+    /**
+     * Antrean aktif satu jalur, sudah terurut sesuai aturan.
+     * Tiap baris diberi 'urutan' dan 'dimajukan' (true jika naik posisi
+     * dibanding urutan FIFO murni karena durasinya lebih singkat).
+     */
+    public function daftarJalur(string $jenis): array
+    {
+        $builder = $this->db->table('antrean a')
+            ->select('a.*, p.kode_pesanan, p.nama_pesanan, p.tipe_pesanan, p.nama_pembeli, pl.nama_lengkap AS nama_pelanggan')
+            ->join('pesanan p', 'p.id_pesanan = a.id_pesanan', 'left')
+            ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
+            ->where('a.jenis_antrean', $jenis)
+            ->whereIn('a.status_antrean', ['MENUNGGU', 'DIKERJAKAN']);
+
+        $builder->orderBy("(a.status_antrean = 'DIKERJAKAN')", 'DESC', false);
+        if ($jenis === 'BESAR') {
+            $builder->orderBy('a.estimasi_siap', 'ASC');
+        }
+        $builder->orderBy('a.durasi_menit', 'ASC')->orderBy('a.waktu_masuk', 'ASC')->orderBy('a.id_antrean', 'ASC');
+
+        $rows = $builder->get()->getResultArray();
+
+        // Urutan FIFO murni (hanya yang MENUNGGU) sebagai pembanding
+        $fifo = array_values(array_filter($rows, static fn ($r) => $r['status_antrean'] === 'MENUNGGU'));
+        usort($fifo, static function ($a, $b) {
+            return [$a['waktu_masuk'], $a['id_antrean']] <=> [$b['waktu_masuk'], $b['id_antrean']];
+        });
+        $posisiFifo = [];
+        foreach ($fifo as $i => $r) {
+            $posisiFifo[$r['id_antrean']] = $i;
+        }
+
+        $jumlahDikerjakan = count($rows) - count($fifo);
+
+        $nomor = 0;
+        foreach ($rows as &$r) {
+            $r['urutan']    = ++$nomor;
+            $r['dimajukan'] = false;
+            if ($r['status_antrean'] === 'MENUNGGU') {
+                $posisiBaru     = $nomor - 1 - $jumlahDikerjakan;
+                $r['dimajukan'] = $posisiBaru < $posisiFifo[$r['id_antrean']];
+            }
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /** Antrean yang sudah selesai dikerjakan (siap diambil / selesai) untuk satu jalur. */
+    public function riwayatJalur(string $jenis, int $limit = 10): array
+    {
+        return $this->db->table('antrean a')
+            ->select('a.*, p.kode_pesanan, p.nama_pesanan, p.nama_pembeli, pl.nama_lengkap AS nama_pelanggan')
+            ->join('pesanan p', 'p.id_pesanan = a.id_pesanan', 'left')
+            ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
+            ->where('a.jenis_antrean', $jenis)
+            ->whereIn('a.status_antrean', ['SIAP_DIAMBIL', 'SELESAI'])
+            ->orderBy('a.waktu_masuk', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
+    public static function formatDurasi(int $menit): string
+    {
+        if ($menit < 60) {
+            return $menit . ' mnt';
+        }
+        if ($menit < 1440) {
+            $j = intdiv($menit, 60);
+            $m = $menit % 60;
+
+            return $j . ' jam' . ($m ? ' ' . $m . ' mnt' : '');
+        }
+        $h = intdiv($menit, 1440);
+        $j = intdiv($menit % 1440, 60);
+
+        return $h . ' hari' . ($j ? ' ' . $j . ' jam' : '');
+    }
+}

@@ -151,9 +151,6 @@ class KatalogInventoriController extends BaseController
     {
         $db = \Config\Database::connect();
 
-<<<<<<< HEAD
-        $bahanList = $db->table('bahan_baku')->orderBy('kode_bahan', 'ASC')->get()->getResultArray();
-=======
         // Stok bahan + akumulasi pemakaian berdasarkan label (produksi / terjual)
         $bahanList = $db->table('bahan_baku b')
             ->select("b.*,
@@ -165,23 +162,12 @@ class KatalogInventoriController extends BaseController
             ->get()
             ->getResultArray();
 
->>>>>>> revisi-admin
         $produkList = $db->table('produk p')
             ->select('p.*, kp.nama_kategori')
             ->join('kategori_produk kp', 'kp.id_kategori_produk = p.id_kategori_produk', 'left')
             ->get()
             ->getResultArray();
 
-<<<<<<< HEAD
-        $mutasiList = $db->table('mutasi_stok m')
-            ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, a.nama_lengkap as nama_admin')
-            ->join('bahan_baku b', 'b.id_bahan = m.id_bahan', 'left')
-            ->join('admin a', 'a.id_admin = m.id_admin', 'left')
-            ->orderBy('m.waktu_mutasi', 'DESC')
-            ->limit(15)
-            ->get()
-            ->getResultArray();
-=======
         $filterTujuan = (string) $this->request->getGet('tujuan');
         $mutasiQuery  = $db->table('mutasi_stok m')
             ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, pr.nama_produk, a.nama_lengkap as nama_admin')
@@ -194,7 +180,6 @@ class KatalogInventoriController extends BaseController
             $filterTujuan = '';
         }
         $mutasiList = $mutasiQuery->orderBy('m.waktu_mutasi', 'DESC')->limit(20)->get()->getResultArray();
->>>>>>> revisi-admin
 
         return view('admin/inventori', [
             'title'      => 'Bahan & Produk',
@@ -202,11 +187,6 @@ class KatalogInventoriController extends BaseController
             'bahanList'  => $bahanList,
             'produkList' => $produkList,
             'mutasiList' => $mutasiList,
-<<<<<<< HEAD
-        ]);
-    }
-
-=======
             'filterTujuan' => $filterTujuan,
         ]);
     }
@@ -284,7 +264,6 @@ class KatalogInventoriController extends BaseController
         return redirect()->to('/admin/inventori')->with('success', $pesan);
     }
 
->>>>>>> revisi-admin
     public function storeBahan()
     {
         $db = \Config\Database::connect();

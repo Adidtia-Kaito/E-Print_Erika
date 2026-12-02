@@ -5,11 +5,6 @@
         <h4 class="fw-bold mb-1">Bahan & Produk</h4>
         <p class="text-muted small mb-0">Pantau stok bahan baku dan produk ATK serta riwayat mutasi stok.</p>
     </div>
-<<<<<<< HEAD
-    <button class="btn btn-primary-erika btn-sm" data-bs-toggle="modal" data-bs-target="#modalBahan">
-        Bahan Baru <i class="bi bi-plus-lg ms-1"></i>
-    </button>
-=======
     <div class="d-flex gap-2">
         <button class="btn btn-outline-primary btn-sm bg-white" data-bs-toggle="modal" data-bs-target="#modalPemakaian">
             <i class="bi bi-box-arrow-up-right me-1"></i> Catat Pemakaian / Penjualan
@@ -18,7 +13,6 @@
             Bahan Baru <i class="bi bi-plus-lg ms-1"></i>
         </button>
     </div>
->>>>>>> revisi-admin
 </div>
 
 <div class="card-clean p-3 mb-4">
@@ -32,11 +26,8 @@
                     <th>Jenis</th>
                     <th>Stok</th>
                     <th>Stok Min.</th>
-<<<<<<< HEAD
-=======
                     <th title="Total yang pernah dipakai untuk produksi">Dipakai Produksi</th>
                     <th title="Total yang pernah dijual langsung ke pelanggan">Terjual</th>
->>>>>>> revisi-admin
                     <th>Harga Beli Terakhir</th>
                     <th>Status</th>
                 </tr>
@@ -50,11 +41,8 @@
                         <td><?= esc($b['jenis_bahan']) ?></td>
                         <td class="fw-semibold"><?= esc($b['stok']) ?> <?= esc($b['satuan']) ?></td>
                         <td><?= esc($b['stok_minimum']) ?> <?= esc($b['satuan']) ?></td>
-<<<<<<< HEAD
-=======
                         <td><span class="badge bg-primary-subtle text-primary"><?= (int) $b['total_produksi'] ?> <?= esc($b['satuan']) ?></span></td>
                         <td><span class="badge bg-warning-subtle text-warning-emphasis"><?= (int) $b['total_terjual'] ?> <?= esc($b['satuan']) ?></span></td>
->>>>>>> revisi-admin
                         <td>Rp <?= number_format($b['harga_beli_terakhir'], 0, ',', '.') ?></td>
                         <td>
                             <?php if ($menipis): ?>
@@ -99,9 +87,6 @@
 
     <div class="col-lg-7">
         <div class="card-clean p-3">
-<<<<<<< HEAD
-            <h6 class="fw-bold mb-3">Mutasi Stok Terbaru</h6>
-=======
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                 <h6 class="fw-bold mb-0">Mutasi Stok Terbaru</h6>
                 <div class="btn-group btn-group-sm">
@@ -110,33 +95,20 @@
                     <a href="<?= base_url('admin/inventori?tujuan=TERJUAL') ?>" class="btn btn-outline-warning <?= $filterTujuan === 'TERJUAL' ? 'active' : '' ?>">Terjual</a>
                 </div>
             </div>
->>>>>>> revisi-admin
             <div class="table-responsive">
                 <table class="table table-sm align-middle small mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Waktu</th>
-<<<<<<< HEAD
-                            <th>Bahan</th>
-                            <th>Jenis</th>
-=======
                             <th>Item</th>
                             <th>Jenis</th>
                             <th>Label</th>
->>>>>>> revisi-admin
                             <th>Jumlah</th>
                             <th>Sebelum &rarr; Sesudah</th>
                             <th>Keterangan</th>
                         </tr>
                     </thead>
                     <tbody>
-<<<<<<< HEAD
-                        <?php foreach ($mutasiList as $m): ?>
-                            <tr>
-                                <td><?= date('d M H:i', strtotime($m['waktu_mutasi'])) ?></td>
-                                <td class="fw-semibold"><?= esc($m['nama_bahan']) ?></td>
-                                <td><span class="badge bg-info-subtle text-info"><?= esc($m['jenis_mutasi']) ?></span></td>
-=======
                         <?php if (empty($mutasiList)): ?>
                             <tr><td colspan="7" class="text-center text-muted py-3">Belum ada mutasi.</td></tr>
                         <?php endif; ?>
@@ -157,7 +129,6 @@
                                         <span class="text-muted">-</span>
                                     <?php endif; ?>
                                 </td>
->>>>>>> revisi-admin
                                 <td><?= esc($m['jumlah']) ?></td>
                                 <td><?= esc($m['stok_sebelum']) ?> &rarr; <strong><?= esc($m['stok_sesudah']) ?></strong></td>
                                 <td><?= esc($m['keterangan']) ?></td>
@@ -170,8 +141,6 @@
     </div>
 </div>
 
-<<<<<<< HEAD
-=======
 <!-- Modal Catat Pemakaian / Penjualan Bahan -->
 <div class="modal fade" id="modalPemakaian" tabindex="-1">
     <div class="modal-dialog">
@@ -242,7 +211,6 @@
     </div>
 </div>
 
->>>>>>> revisi-admin
 <!-- Modal Tambah Bahan Baku -->
 <div class="modal fade" id="modalBahan" tabindex="-1">
     <div class="modal-dialog">
@@ -293,9 +261,6 @@
         </form>
     </div>
 </div>
-<<<<<<< HEAD
-<?= $this->endSection() ?>
-=======
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -316,4 +281,3 @@
 })();
 </script>
 <?= $this->endSection() ?>
->>>>>>> revisi-admin

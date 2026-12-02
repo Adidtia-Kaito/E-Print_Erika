@@ -34,12 +34,8 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-<<<<<<< HEAD
         'adminauth'    => \App\Filters\AdminAuthFilter::class,
         'jwtpelanggan' => \App\Filters\JwtPelangganFilter::class,
-=======
-        'adminauth' => \App\Filters\AdminAuthFilter::class,
->>>>>>> revisi-admin
     ];
 
     /**
@@ -112,14 +108,10 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-<<<<<<< HEAD
     public array $filters = [
         'cors' => [
             'before' => ['api/*'],
             'after'  => ['api/*'],
         ],
     ];
-=======
-    public array $filters = [];
->>>>>>> revisi-admin
 }

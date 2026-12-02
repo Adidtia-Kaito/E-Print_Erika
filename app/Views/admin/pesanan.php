@@ -5,11 +5,6 @@
         <h4 class="fw-bold mb-1">Pesanan</h4>
         <p class="text-muted small mb-0">Kelola semua pesanan pelanggan &mdash; ubah status dan pantau pembayaran.</p>
     </div>
-<<<<<<< HEAD
-    <a href="<?= base_url('admin/laporan/export/excel') ?>" class="btn btn-outline-secondary btn-sm bg-white">
-        <i class="bi bi-download me-1"></i> Ekspor
-    </a>
-=======
     <div class="d-flex gap-2">
         <a href="<?= base_url('admin/kasir') ?>" class="btn btn-primary-erika btn-sm">
             <i class="bi bi-plus-lg me-1"></i> Pesanan Walk-in
@@ -20,7 +15,6 @@
             </a>
         <?php endif; ?>
     </div>
->>>>>>> revisi-admin
 </div>
 
 <div class="card-clean p-3 mb-4">

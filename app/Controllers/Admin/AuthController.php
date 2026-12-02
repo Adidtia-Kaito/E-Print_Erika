@@ -10,11 +10,7 @@ class AuthController extends BaseController
     public function login()
     {
         if (session()->get('isAdminLoggedIn')) {
-<<<<<<< HEAD
-            return redirect()->to('/admin/dashboard');
-=======
             return redirect()->to($this->halamanAwal((string) session()->get('admin_role')));
->>>>>>> revisi-admin
         }
 
         return view('admin/auth/login');
@@ -44,9 +40,6 @@ class AuthController extends BaseController
             'admin_role'      => $admin['role'],
         ]);
 
-<<<<<<< HEAD
-        return redirect()->to('/admin/dashboard');
-=======
         return redirect()->to($this->halamanAwal($admin['role']));
     }
 
@@ -54,7 +47,6 @@ class AuthController extends BaseController
     private function halamanAwal(string $role): string
     {
         return $role === 'KASIR' ? '/admin/kasir' : '/admin/dashboard';
->>>>>>> revisi-admin
     }
 
     public function logout()

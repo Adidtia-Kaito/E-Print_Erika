@@ -31,11 +31,7 @@ class DashboardController extends BaseController
             ->getResultArray();
 
         $pesananTerbaru = $db->table('pesanan p')
-<<<<<<< HEAD
-            ->select('p.*, pl.nama_lengkap as nama_pelanggan')
-=======
             ->select('p.*, COALESCE(pl.nama_lengkap, p.nama_pembeli) as nama_pelanggan')
->>>>>>> revisi-admin
             ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
             ->orderBy('p.waktu_pesan', 'DESC')
             ->limit(5)

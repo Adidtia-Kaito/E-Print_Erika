@@ -151,13 +151,28 @@ class KatalogInventoriController extends BaseController
     {
         $db = \Config\Database::connect();
 
+<<<<<<< HEAD
         $bahanList = $db->table('bahan_baku')->orderBy('kode_bahan', 'ASC')->get()->getResultArray();
+=======
+        // Stok bahan + akumulasi pemakaian berdasarkan label (produksi / terjual)
+        $bahanList = $db->table('bahan_baku b')
+            ->select("b.*,
+                COALESCE(SUM(CASE WHEN m.jenis_mutasi = 'KURANG' AND m.tujuan = 'PRODUKSI' THEN m.jumlah END), 0) AS total_produksi,
+                COALESCE(SUM(CASE WHEN m.jenis_mutasi = 'KURANG' AND m.tujuan = 'TERJUAL' THEN m.jumlah END), 0) AS total_terjual", false)
+            ->join('mutasi_stok m', 'm.id_bahan = b.id_bahan', 'left')
+            ->groupBy('b.id_bahan')
+            ->orderBy('b.kode_bahan', 'ASC')
+            ->get()
+            ->getResultArray();
+
+>>>>>>> revisi-admin
         $produkList = $db->table('produk p')
             ->select('p.*, kp.nama_kategori')
             ->join('kategori_produk kp', 'kp.id_kategori_produk = p.id_kategori_produk', 'left')
             ->get()
             ->getResultArray();
 
+<<<<<<< HEAD
         $mutasiList = $db->table('mutasi_stok m')
             ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, a.nama_lengkap as nama_admin')
             ->join('bahan_baku b', 'b.id_bahan = m.id_bahan', 'left')
@@ -166,6 +181,20 @@ class KatalogInventoriController extends BaseController
             ->limit(15)
             ->get()
             ->getResultArray();
+=======
+        $filterTujuan = (string) $this->request->getGet('tujuan');
+        $mutasiQuery  = $db->table('mutasi_stok m')
+            ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, pr.nama_produk, a.nama_lengkap as nama_admin')
+            ->join('bahan_baku b', 'b.id_bahan = m.id_bahan', 'left')
+            ->join('produk pr', 'pr.id_produk = m.id_produk', 'left')
+            ->join('admin a', 'a.id_admin = m.id_admin', 'left');
+        if (in_array($filterTujuan, ['PRODUKSI', 'TERJUAL'], true)) {
+            $mutasiQuery->where('m.tujuan', $filterTujuan);
+        } else {
+            $filterTujuan = '';
+        }
+        $mutasiList = $mutasiQuery->orderBy('m.waktu_mutasi', 'DESC')->limit(20)->get()->getResultArray();
+>>>>>>> revisi-admin
 
         return view('admin/inventori', [
             'title'      => 'Bahan & Produk',
@@ -173,9 +202,89 @@ class KatalogInventoriController extends BaseController
             'bahanList'  => $bahanList,
             'produkList' => $produkList,
             'mutasiList' => $mutasiList,
+<<<<<<< HEAD
         ]);
     }
 
+=======
+            'filterTujuan' => $filterTujuan,
+        ]);
+    }
+
+    /**
+     * Mencatat pengurangan stok bahan baku beserta labelnya:
+     *  - PRODUKSI : bahan dipakai untuk mencetak/memproduksi pesanan
+     *  - TERJUAL  : bahan dijual langsung ke pelanggan (mis. beli kertas saja)
+     */
+    public function catatPemakaianBahan()
+    {
+        $idBahan = (int) $this->request->getPost('id_bahan');
+        $jumlah  = (int) $this->request->getPost('jumlah');
+        $tujuan  = (string) $this->request->getPost('tujuan');
+
+        if (! in_array($tujuan, ['PRODUKSI', 'TERJUAL'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Pilih tujuan: Produksi atau Terjual.');
+        }
+        if ($jumlah < 1) {
+            return redirect()->back()->withInput()->with('error', 'Jumlah harus minimal 1.');
+        }
+
+        $db    = \Config\Database::connect();
+        $bahan = $db->table('bahan_baku')->where('id_bahan', $idBahan)->get()->getRowArray();
+        if (! $bahan) {
+            return redirect()->back()->withInput()->with('error', 'Bahan baku tidak ditemukan.');
+        }
+
+        $sebelum = (int) $bahan['stok'];
+        if ($jumlah > $sebelum) {
+            return redirect()->back()->withInput()->with('error', 'Stok ' . $bahan['nama_bahan'] . ' tidak cukup (tersisa ' . $sebelum . ' ' . $bahan['satuan'] . ').');
+        }
+
+        $hargaJual  = null;
+        $namaPembeli = null;
+        if ($tujuan === 'TERJUAL') {
+            $hargaJual = (float) $this->request->getPost('harga_jual_satuan');
+            if ($hargaJual <= 0) {
+                return redirect()->back()->withInput()->with('error', 'Harga jual per satuan wajib diisi untuk bahan yang terjual.');
+            }
+            $namaPembeli = trim((string) $this->request->getPost('nama_pembeli')) ?: 'Pelanggan umum';
+        }
+
+        $sesudah    = $sebelum - $jumlah;
+        $keterangan = trim((string) $this->request->getPost('keterangan'));
+        if ($keterangan === '') {
+            $keterangan = $tujuan === 'PRODUKSI' ? 'Dipakai untuk produksi' : 'Dijual langsung ke pelanggan';
+        }
+
+        $db->transStart();
+        $db->table('bahan_baku')->where('id_bahan', $idBahan)->update(['stok' => $sesudah]);
+        $db->table('mutasi_stok')->insert([
+            'id_admin'          => session()->get('id_admin'),
+            'id_bahan'          => $idBahan,
+            'jumlah'            => $jumlah,
+            'jenis_mutasi'      => 'KURANG',
+            'stok_sebelum'      => $sebelum,
+            'stok_sesudah'      => $sesudah,
+            'waktu_mutasi'      => date('Y-m-d H:i:s'),
+            'keterangan'        => $keterangan,
+            'tujuan'            => $tujuan,
+            'harga_jual_satuan' => $hargaJual,
+            'nama_pembeli'      => $namaPembeli,
+        ]);
+        $db->transComplete();
+
+        if (! $db->transStatus()) {
+            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan pemakaian bahan.');
+        }
+
+        $pesan = $tujuan === 'PRODUKSI'
+            ? $jumlah . ' ' . $bahan['satuan'] . ' ' . $bahan['nama_bahan'] . ' dicatat sebagai PRODUKSI.'
+            : $jumlah . ' ' . $bahan['satuan'] . ' ' . $bahan['nama_bahan'] . ' dicatat TERJUAL (Rp ' . number_format($jumlah * $hargaJual, 0, ',', '.') . ').';
+
+        return redirect()->to('/admin/inventori')->with('success', $pesan);
+    }
+
+>>>>>>> revisi-admin
     public function storeBahan()
     {
         $db = \Config\Database::connect();

@@ -34,7 +34,11 @@ class Cors extends BaseConfig
          *   - ['http://localhost:8080']
          *   - ['https://www.example.com']
          */
+<<<<<<< HEAD
         'allowedOrigins' => ['*'],
+=======
+        'allowedOrigins' => [],
+>>>>>>> revisi-admin
 
         /**
          * Origin regex patterns for the `Access-Control-Allow-Origin` header.
@@ -68,7 +72,11 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers
          */
+<<<<<<< HEAD
         'allowedHeaders' => ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+=======
+        'allowedHeaders' => [],
+>>>>>>> revisi-admin
 
         /**
          * Set headers to expose.
@@ -79,7 +87,11 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Expose-Headers
          */
+<<<<<<< HEAD
         'exposedHeaders' => ['Content-Disposition'],
+=======
+        'exposedHeaders' => [],
+>>>>>>> revisi-admin
 
         /**
          * Set methods to allow.
@@ -93,7 +105,11 @@ class Cors extends BaseConfig
          *
          * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Methods
          */
+<<<<<<< HEAD
         'allowedMethods' => ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+=======
+        'allowedMethods' => [],
+>>>>>>> revisi-admin
 
         /**
          * Set how many seconds the results of a preflight request can be cached.

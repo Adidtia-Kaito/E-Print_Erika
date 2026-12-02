@@ -6,6 +6,7 @@ class Home extends BaseController
 {
     public function index(): string
     {
+<<<<<<< HEAD
         return view('pelanggan/beranda', [
             'title'     => 'Beranda',
             'activeNav' => 'beranda',
@@ -103,5 +104,8 @@ class Home extends BaseController
             'title'     => 'Profil Saya',
             'activeNav' => 'profil',
         ]);
+=======
+        return view('welcome_message');
+>>>>>>> revisi-admin
     }
 }

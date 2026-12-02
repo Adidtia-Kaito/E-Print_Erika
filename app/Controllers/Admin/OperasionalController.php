@@ -3,6 +3,10 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+<<<<<<< HEAD
+=======
+use App\Libraries\AntreanService;
+>>>>>>> revisi-admin
 
 class OperasionalController extends BaseController
 {
@@ -14,7 +18,11 @@ class OperasionalController extends BaseController
         $tipe    = (string) $this->request->getGet('tipe');
 
         $builder = $db->table('pesanan p')
+<<<<<<< HEAD
             ->select('p.*, pl.nama_lengkap as nama_pelanggan')
+=======
+            ->select('p.*, COALESCE(pl.nama_lengkap, p.nama_pembeli) as nama_pelanggan')
+>>>>>>> revisi-admin
             ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left');
 
         if ($keyword !== '') {
@@ -22,6 +30,10 @@ class OperasionalController extends BaseController
                 ->like('p.kode_pesanan', $keyword)
                 ->orLike('p.nama_pesanan', $keyword)
                 ->orLike('pl.nama_lengkap', $keyword)
+<<<<<<< HEAD
+=======
+                ->orLike('p.nama_pembeli', $keyword)
+>>>>>>> revisi-admin
                 ->groupEnd();
         }
         if ($status !== '' && $status !== 'SEMUA') {
@@ -48,6 +60,14 @@ class OperasionalController extends BaseController
         $idPesanan = (int) $this->request->getPost('id_pesanan');
         $status    = (string) $this->request->getPost('status_pesanan');
 
+<<<<<<< HEAD
+=======
+        $valid = ['MENUNGGU_KONFIRMASI', 'DIPROSES_DICETAK', 'PERLU_REVISI', 'SIAP_DIAMBIL', 'SELESAI', 'DIBATALKAN'];
+        if (! in_array($status, $valid, true)) {
+            return redirect()->back()->with('error', 'Status pesanan tidak valid.');
+        }
+
+>>>>>>> revisi-admin
         $db = \Config\Database::connect();
         $db->table('pesanan')->where('id_pesanan', $idPesanan)->update([
             'status_pesanan' => $status,
@@ -56,11 +76,27 @@ class OperasionalController extends BaseController
             'waktu_diambil'  => $status === 'SELESAI' ? date('Y-m-d H:i:s') : null,
         ]);
 
+<<<<<<< HEAD
         return redirect()->back()->with('success', 'Status pesanan berhasil diperbarui.');
+=======
+        // Pesanan yang mulai diproses otomatis masuk antrean (jalur ditentukan dari durasi)
+        $info = '';
+        if ($status === 'DIPROSES_DICETAK') {
+            $svc = new AntreanService($db);
+            $id  = $svc->buatUntukPesanan($idPesanan);
+            if ($id) {
+                $a    = $db->table('antrean')->where('id_antrean', $id)->get()->getRowArray();
+                $info = ' Masuk ' . ($a['jenis_antrean'] === 'BESAR' ? 'Antrean Besar' : 'Antrean Reguler') . ' (' . $a['nomor_antrean'] . ').';
+            }
+        }
+
+        return redirect()->back()->with('success', 'Status pesanan berhasil diperbarui.' . $info);
+>>>>>>> revisi-admin
     }
 
     public function antrean()
     {
+<<<<<<< HEAD
         $db = \Config\Database::connect();
 
         // Diurutkan berdasarkan FIFO (waktu_masuk terawal)
@@ -90,6 +126,18 @@ class OperasionalController extends BaseController
             'title'      => 'Antrean Produksi',
             'activeMenu' => 'antrean',
             'grouped'    => $grouped,
+=======
+        $svc = new AntreanService();
+
+        return view('admin/antrean', [
+            'title'         => 'Antrean Produksi',
+            'activeMenu'    => 'antrean',
+            'batasBesar'    => $svc->batasBesar(),
+            'antreanReguler'=> $svc->daftarJalur('REGULER'),
+            'antreanBesar'  => $svc->daftarJalur('BESAR'),
+            'riwayatReguler'=> $svc->riwayatJalur('REGULER'),
+            'riwayatBesar'  => $svc->riwayatJalur('BESAR'),
+>>>>>>> revisi-admin
         ]);
     }
 
@@ -98,6 +146,7 @@ class OperasionalController extends BaseController
         $idAntrean = (int) $this->request->getPost('id_antrean');
         $status    = (string) $this->request->getPost('status_antrean');
 
+<<<<<<< HEAD
         $db   = \Config\Database::connect();
         $data = ['status_antrean' => $status];
 
@@ -110,6 +159,59 @@ class OperasionalController extends BaseController
         $db->table('antrean')->where('id_antrean', $idAntrean)->update($data);
 
         return redirect()->back()->with('success', 'Status antrean FIFO berhasil diubah menjadi ' . $status . '.');
+=======
+        if (! in_array($status, ['MENUNGGU', 'DIKERJAKAN', 'SIAP_DIAMBIL', 'SELESAI'], true)) {
+            return redirect()->back()->with('error', 'Status antrean tidak valid.');
+        }
+
+        $db      = \Config\Database::connect();
+        $antrean = $db->table('antrean')->where('id_antrean', $idAntrean)->get()->getRowArray();
+        if (! $antrean) {
+            return redirect()->back()->with('error', 'Antrean tidak ditemukan.');
+        }
+
+        $now  = date('Y-m-d H:i:s');
+        $data = ['status_antrean' => $status];
+
+        if ($status === 'DIKERJAKAN') {
+            $data['waktu_mulai'] = $now;
+        } elseif ($status === 'SELESAI') {
+            $data['waktu_selesai'] = $now;
+        } elseif ($status === 'SIAP_DIAMBIL') {
+            $data['waktu_selesai'] = $now;
+        }
+
+        $db->transStart();
+        $db->table('antrean')->where('id_antrean', $idAntrean)->update($data);
+
+        // Sinkronkan status pesanan dengan status antrean
+        $pesananUpdate = null;
+        if ($status === 'DIKERJAKAN') {
+            $pesananUpdate = ['status_pesanan' => 'DIPROSES_DICETAK'];
+        } elseif ($status === 'SIAP_DIAMBIL') {
+            $pesananUpdate = ['status_pesanan' => 'SIAP_DIAMBIL', 'waktu_siap' => $now];
+        } elseif ($status === 'SELESAI') {
+            $pesananUpdate = ['status_pesanan' => 'SELESAI', 'waktu_diambil' => $now];
+        }
+        if ($pesananUpdate) {
+            $db->table('pesanan')->where('id_pesanan', $antrean['id_pesanan'])->update($pesananUpdate);
+        }
+        $db->transComplete();
+
+        return redirect()->back()->with('success', 'Antrean ' . $antrean['nomor_antrean'] . ' diubah menjadi ' . $status . '.');
+    }
+
+    public function simpanPengaturanAntrean()
+    {
+        $menit = (int) $this->request->getPost('batas_menit');
+        if ($menit < 1 || $menit > 10080) {
+            return redirect()->back()->with('error', 'Batas durasi harus antara 1 dan 10080 menit.');
+        }
+
+        (new AntreanService())->simpanBatasBesar($menit);
+
+        return redirect()->back()->with('success', 'Batas pekerjaan besar disimpan (' . AntreanService::formatDurasi($menit) . '). Antrean yang masih menunggu sudah dikelompokkan ulang.');
+>>>>>>> revisi-admin
     }
 
     public function pembayaran()
@@ -117,7 +219,11 @@ class OperasionalController extends BaseController
         $db = \Config\Database::connect();
 
         $pembayaranList = $db->table('pembayaran pb')
+<<<<<<< HEAD
             ->select('pb.*, p.kode_pesanan, pl.nama_lengkap as nama_pelanggan')
+=======
+            ->select('pb.*, p.kode_pesanan, COALESCE(pl.nama_lengkap, p.nama_pembeli) as nama_pelanggan')
+>>>>>>> revisi-admin
             ->join('pesanan p', 'p.id_pesanan = pb.id_pesanan', 'left')
             ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
             ->orderBy('pb.waktu_dibuat', 'DESC')

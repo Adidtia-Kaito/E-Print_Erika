@@ -76,6 +76,8 @@ $routes->get('api/pelanggan/katalog', 'Api\Pelanggan\KatalogController::index');
 $routes->post('api/pelanggan/hitung-estimasi', 'Api\Pelanggan\KatalogController::hitungEstimasi');
 
 // Rute API Terproteksi JWT
+$routes->post('api/midtrans/notification', 'Api\MidtransController::notification');
+
 $routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($routes) {
     $routes->get('profil', 'Api\Pelanggan\AuthController::profil');
     $routes->post('profil/update', 'Api\Pelanggan\AuthController::updateProfil');
@@ -87,31 +89,7 @@ $routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($
     $routes->get('pesanan/(:num)', 'Api\Pelanggan\PesananController::detail/$1');
     $routes->post('pesanan/(:num)/revisi-file', 'Api\Pelanggan\PesananController::revisiFile/$1');
     $routes->post('pesanan/(:num)/komplain', 'Api\Pelanggan\PesananController::komplain/$1');
-});
 
-// ============================================================
-// API Pelanggan — Stateless JWT
-// ============================================================
-$routes->options('api/(:any)', static function () {
-    return service('response')->setStatusCode(204);
-});
-
-// Rute API Publik (tanpa JWT)
-$routes->post('api/pelanggan/register', 'Api\Pelanggan\AuthController::register');
-$routes->post('api/pelanggan/login', 'Api\Pelanggan\AuthController::login');
-$routes->get('api/pelanggan/katalog', 'Api\Pelanggan\KatalogController::index');
-$routes->post('api/pelanggan/hitung-estimasi', 'Api\Pelanggan\KatalogController::hitungEstimasi');
-
-// Rute API Terproteksi JWT
-$routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($routes) {
-    $routes->get('profil', 'Api\Pelanggan\AuthController::profil');
-    $routes->post('profil/update', 'Api\Pelanggan\AuthController::updateProfil');
-    $routes->get('file/(:num)', 'Api\Pelanggan\FileController::download/$1');
-
-    $routes->post('cek-promo', 'Api\Pelanggan\PesananController::cekPromo');
-    $routes->post('checkout', 'Api\Pelanggan\PesananController::checkout');
-    $routes->get('pesanan', 'Api\Pelanggan\PesananController::index');
-    $routes->get('pesanan/(:num)', 'Api\Pelanggan\PesananController::detail/$1');
-    $routes->post('pesanan/(:num)/revisi-file', 'Api\Pelanggan\PesananController::revisiFile/$1');
-    $routes->post('pesanan/(:num)/komplain', 'Api\Pelanggan\PesananController::komplain/$1');
+    //Checkout routes (protected by JWT)
+    $routes->post('pesanan/(:num)/bayar', 'Api\Pelanggan\PembayaranController::token/$1');
 });

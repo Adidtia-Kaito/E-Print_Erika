@@ -81,29 +81,22 @@
                 </div>
             </div>
 
-            <!-- Section 4: Metode Pembayaran & Upload Bukti -->
+            <!-- Section 4: Metode Pembayaran -->
             <div class="bg-white rounded-[20px] border border-line p-6 sm:p-7 space-y-5">
                 <div class="flex items-center gap-3">
                     <span class="w-7 h-7 rounded-lg bg-yellow text-ink text-[13px] font-bold flex items-center justify-center">4</span>
                     <div>
                         <h2 class="font-bold text-[18px] text-ink">Metode Pembayaran</h2>
-                        <p class="text-[12px] text-muted">Pilih metode pembayaran dan unggah bukti untuk QRIS / Transfer Bank.</p>
+                        <p class="text-[12px] text-muted">Pilih bayar online sekarang atau bayar tunai di kasir.</p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label class="cursor-pointer">
-                        <input type="radio" name="metode_pembayaran" value="QRIS" class="peer sr-only" checked onchange="onPaymentMethodChange()">
+                        <input type="radio" name="metode_pembayaran" value="ONLINE" class="peer sr-only" checked onchange="onPaymentMethodChange()">
                         <div class="p-4 rounded-xl border border-line peer-checked:border-primary peer-checked:bg-primary/[0.04] peer-checked:ring-1 peer-checked:ring-primary transition">
-                            <p class="font-bold text-[14px] text-ink">QRIS</p>
-                            <p class="text-[12px] text-muted mt-0.5">GoPay, OVO, DANA, m-Banking</p>
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="metode_pembayaran" value="TRANSFER_BANK" class="peer sr-only" onchange="onPaymentMethodChange()">
-                        <div class="p-4 rounded-xl border border-line peer-checked:border-primary peer-checked:bg-primary/[0.04] peer-checked:ring-1 peer-checked:ring-primary transition">
-                            <p class="font-bold text-[14px] text-ink">Transfer Bank</p>
-                            <p class="text-[12px] text-muted mt-0.5">BCA / BRI / Mandiri</p>
+                            <p class="font-bold text-[14px] text-ink">Bayar Online</p>
+                            <p class="text-[12px] text-muted mt-0.5">QRIS, Virtual Account, E-Wallet</p>
                         </div>
                     </label>
                     <label class="cursor-pointer">
@@ -115,56 +108,15 @@
                     </label>
                 </div>
 
-                <!-- Info Rekening / QRIS Toko -->
-                <div id="co-payment-info-qris" class="rounded-2xl bg-surface border border-line p-5 flex flex-col sm:flex-row items-center gap-5">
-                    <div class="w-28 h-28 rounded-xl bg-white border border-line flex flex-col items-center justify-center shrink-0 p-2">
-                        <svg class="w-16 h-16 text-ink" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm11-2h2v2h-2v-2zm2 2h2v2h-2v-2zm-4 0h2v4h-2v-4zm4 4h2v2h-2v-2zm-2-2h2v2h-2v-2zm-4 2h2v2h-2v-2z"/>
-                        </svg>
-                        <span class="text-[9px] font-bold text-magenta tracking-wider mt-1">QRIS ERIKA</span>
-                    </div>
-                    <div class="space-y-1 text-center sm:text-left">
-                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-magenta/10 text-magenta text-[11px] font-bold">Scan QRIS Toko</span>
-                        <h3 class="font-bold text-[15px] text-ink">Percetakan Erika Official (NMID: ID1026001928374)</h3>
-                        <p class="text-[13px] text-muted">Scan menggunakan aplikasi e-wallet atau mobile banking apa saja sesuai nominal Total Bayar, lalu unggah bukti transfer di bawah ini.</p>
-                    </div>
-                </div>
-
-                <div id="co-payment-info-bank" class="hidden rounded-2xl bg-surface border border-line p-5 space-y-3">
-                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">Rekening Resmi Toko</span>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-                        <div class="p-3 rounded-xl bg-white border border-line">
-                            <p class="font-bold text-primary">Bank BCA</p>
-                            <p class="font-extrabold text-ink text-[15px] mt-0.5">8077-0812-3456</p>
-                            <p class="text-[11px] text-muted">a.n. Erika Siregar</p>
-                        </div>
-                        <div class="p-3 rounded-xl bg-white border border-line">
-                            <p class="font-bold text-primary">Bank BRI</p>
-                            <p class="font-extrabold text-ink text-[15px] mt-0.5">8830-0812-9981</p>
-                            <p class="text-[11px] text-muted">a.n. Erika Siregar</p>
-                        </div>
-                        <div class="p-3 rounded-xl bg-white border border-line">
-                            <p class="font-bold text-primary">Bank Mandiri</p>
-                            <p class="font-extrabold text-ink text-[15px] mt-0.5">8908-1234-5566</p>
-                            <p class="text-[11px] text-muted">a.n. Percetakan Erika</p>
-                        </div>
-                    </div>
+                <div id="co-payment-info-online" class="rounded-2xl bg-surface border border-line p-4 text-[13px] text-muted">
+                    Setelah menekan <strong class="text-ink">Konfirmasi &amp; Kirim Pesanan</strong>, jendela pembayaran akan terbuka.
+                    Pembayaran diverifikasi otomatis, tanpa perlu mengunggah bukti.
                 </div>
 
                 <div id="co-payment-info-tunai" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-[13px] text-amber-900">
-                    <strong>Pembayaran Tunai:</strong> Tidak perlu unggah bukti pembayaran. Silakan bayar langsung di kasir Percetakan Erika dengan menyebutkan kode pesanan Anda.
-                </div>
-
-                <!-- Upload Bukti Pembayaran (Wajib jika QRIS / TRANSFER_BANK) -->
-                <div id="co-bukti-wrapper" class="space-y-2">
-                    <label for="co-bukti-file" class="block text-[13px] font-semibold text-ink">
-                        Upload Bukti Pembayaran <span class="text-magenta">*</span>
-                        <span class="font-normal text-muted">(JPG, PNG, atau PDF &bull; maks. 5 MB)</span>
-                    </label>
-                    <input id="co-bukti-file" type="file" accept=".jpg,.jpeg,.png,.pdf" class="block w-full text-[13px] text-muted file:mr-4 file:py-2.5 file:px-4 file:rounded-[10px] file:border-0 file:text-[13px] file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 border border-line rounded-[12px] p-2 bg-surface">
+                    <strong>Pembayaran Tunai:</strong> Silakan bayar langsung di kasir Percetakan Erika dengan menyebutkan kode pesanan Anda.
                 </div>
             </div>
-        </div>
 
         <!-- Kolom Kanan: Ringkasan Pembayaran Sticky -->
         <aside class="lg:col-span-4 lg:sticky lg:top-24">
@@ -207,6 +159,12 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<?php $midtrans = config('Midtrans'); ?>
+<script src="<?= $midtrans->isProduction
+        ? 'https://app.midtrans.com/snap/snap.js'
+        : 'https://app.sandbox.midtrans.com/snap/snap.js' ?>"
+        data-client-key="<?= esc($midtrans->clientKey) ?>">
+</script>
 <script>
 const apiBase = (path) => `${window.ERIKA_CONFIG.siteUrl}/${path.replace(/^\/+/, '')}`;
 let appliedPromo = null;
@@ -308,11 +266,9 @@ async function removeCheckoutItem(cartId) {
 }
 
 function onPaymentMethodChange() {
-    const val = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'QRIS';
-    document.getElementById('co-payment-info-qris').classList.toggle('hidden', val !== 'QRIS');
-    document.getElementById('co-payment-info-bank').classList.toggle('hidden', val !== 'TRANSFER_BANK');
+    const val = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'ONLINE';
+    document.getElementById('co-payment-info-online').classList.toggle('hidden', val !== 'ONLINE');
     document.getElementById('co-payment-info-tunai').classList.toggle('hidden', val !== 'TUNAI');
-    document.getElementById('co-bukti-wrapper').classList.toggle('hidden', val === 'TUNAI');
 }
 
 async function applyPromoCode() {
@@ -384,6 +340,45 @@ async function applyPromoCode() {
     }
 }
 
+function goToPesananSaya(delay = 0) {
+    setTimeout(() => { window.location.href = apiBase('pesanan-saya'); }, delay);
+}
+
+async function payWithMidtrans(idPesanan) {
+    try {
+        const res = await fetch(apiBase(`api/pelanggan/pesanan/${idPesanan}/bayar`), {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${ErikaAuth.getToken()}`
+            }
+        });
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok || !json || !json.status) {
+            ErikaUI.toast((json?.message || 'Gagal membuka pembayaran.') + ' Pesanan sudah dibuat, silakan bayar dari halaman Pesanan Saya.', 'warning');
+            goToPesananSaya(1800);
+            return;
+        }
+
+        // snap.js gagal dimuat (mis. diblokir): pakai halaman pembayaran Midtrans
+        if (typeof window.snap === 'undefined') {
+            window.location.href = json.data.redirect_url;
+            return;
+        }
+
+        window.snap.pay(json.data.snap_token, {
+            onSuccess: () => { ErikaUI.toast('Pembayaran berhasil!', 'success'); goToPesananSaya(800); },
+            onPending: () => { ErikaUI.toast('Menunggu pembayaran Anda diselesaikan.', 'info'); goToPesananSaya(800); },
+            onError:   () => { ErikaUI.toast('Pembayaran gagal. Coba lagi dari Pesanan Saya.', 'error'); goToPesananSaya(1200); },
+            onClose:   () => { ErikaUI.toast('Pembayaran belum diselesaikan. Anda bisa melanjutkannya dari Pesanan Saya.', 'warning'); goToPesananSaya(1200); }
+        });
+    } catch {
+        ErikaUI.toast('Tidak dapat terhubung ke server pembayaran.', 'error');
+        goToPesananSaya(1500);
+    }
+}
+
 async function submitCheckout(e) {
     e.preventDefault();
 
@@ -396,20 +391,14 @@ async function submitCheckout(e) {
     const { items } = computeCartTotals();
     if (items.length === 0) return;
 
-    const metode = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'QRIS';
-    const buktiInput = document.getElementById('co-bukti-file');
-    const buktiFile = buktiInput?.files?.[0] || null;
-
-    if (metode !== 'TUNAI' && !buktiFile) {
-        ErikaUI.toast('Untuk metode QRIS atau Transfer Bank, wajib mengunggah bukti pembayaran.', 'warning');
-        buktiInput?.focus();
-        return;
-    }
+    const metode = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'ONLINE';
 
     const formData = new FormData();
     formData.append('nama_pesanan', document.getElementById('co-nama-pesanan').value.trim());
     formData.append('catatan_pelanggan', document.getElementById('co-catatan').value.trim());
-    formData.append('metode_pembayaran', metode);
+    // Enum DB belum punya 'ONLINE': kirim 'QRIS' sebagai placeholder, webhook mengisi metode & channel sebenarnya
+    formData.append('metode_pembayaran', metode === 'ONLINE' ? 'QRIS' : 'TUNAI');
+    formData.append('bayar_online', metode === 'ONLINE' ? '1' : '0');
 
     if (appliedPromo?.kode_promo) {
         formData.append('kode_promo', appliedPromo.kode_promo);
@@ -421,10 +410,7 @@ async function submitCheckout(e) {
 
     items.forEach((it) => {
         if (it.type === 'produk') {
-            itemsProduk.push({
-                id_produk: Number(it.id_produk),
-                jumlah: Number(it.jumlah)
-            });
+            itemsProduk.push({ id_produk: Number(it.id_produk), jumlah: Number(it.jumlah) });
         } else {
             const attachedFiles = ErikaCart.getFilesForItem(it.cart_id);
             const fileIndexes = [];
@@ -450,11 +436,10 @@ async function submitCheckout(e) {
 
     formData.append('items_layanan', JSON.stringify(itemsLayanan));
     formData.append('items_produk', JSON.stringify(itemsProduk));
-    if (buktiFile) {
-        formData.append('bukti_pembayaran', buktiFile, buktiFile.name);
-    }
 
     const btn = document.getElementById('co-btn-submit');
+    const btnHtml = btn.innerHTML;
+    let berpindah = false; // true = halaman akan pindah, tombol jangan diaktifkan lagi
     btn.disabled = true;
     btn.innerHTML = '<span>Mengirim Pesanan...</span>';
 
@@ -478,16 +463,25 @@ async function submitCheckout(e) {
             return;
         }
 
-        await ErikaCart.clearAll();
+        const idPesanan = json.data?.id_pesanan;
+        await ErikaCart.clearAll(); // pesanan sudah tersimpan, keranjang boleh dikosongkan
+        berpindah = true;
+
+        if (metode === 'ONLINE' && idPesanan) {
+            btn.innerHTML = '<span>Membuka Pembayaran...</span>';
+            await payWithMidtrans(idPesanan);
+            return;
+        }
+
         ErikaUI.toast('Pesanan berhasil dibuat! Mengalihkan ke Pesanan Saya...', 'success');
-        setTimeout(() => {
-            window.location.href = apiBase('pesanan-saya');
-        }, 800);
+        goToPesananSaya(800);
     } catch {
         ErikaUI.toast('Tidak dapat terhubung ke server (/api/pelanggan/checkout).', 'error');
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Konfirmasi &amp; Kirim Pesanan</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>';
+        if (!berpindah) {
+            btn.disabled = false;
+            btn.innerHTML = btnHtml;
+        }
     }
 }
 

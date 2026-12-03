@@ -3,7 +3,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Pengguna</h4>
-        <p class="text-muted small mb-0">Khusus Owner &mdash; kelola akun admin/owner dan data pelanggan.</p>
+        <p class="text-muted small mb-0">Khusus Owner &mdash; kelola akun owner, admin, kasir, dan data pelanggan.</p>
     </div>
     <button class="btn btn-primary-erika btn-sm" data-bs-toggle="modal" data-bs-target="#modalAdmin">
         Admin Baru <i class="bi bi-plus-lg ms-1"></i>
@@ -11,7 +11,7 @@
 </div>
 
 <div class="card-clean p-3 mb-4">
-    <h6 class="fw-bold mb-3">Akun Admin & Owner</h6>
+    <h6 class="fw-bold mb-3">Akun Owner, Admin &amp; Kasir</h6>
     <div class="table-responsive">
         <table class="table table-hover align-middle small mb-0">
             <thead class="table-light">
@@ -32,7 +32,10 @@
                         <td><?= esc($ad['nama_lengkap']) ?></td>
                         <td><?= esc($ad['email']) ?></td>
                         <td><?= esc($ad['no_wa']) ?></td>
-                        <td><span class="badge bg-primary-subtle text-primary"><?= esc($ad['role']) ?></span></td>
+                        <td>
+                            <?php $warnaRole = ['OWNER' => 'danger', 'ADMIN' => 'primary', 'KASIR' => 'success'][$ad['role']] ?? 'secondary'; ?>
+                            <span class="badge bg-<?= $warnaRole ?>-subtle text-<?= $warnaRole ?>"><?= esc($ad['role']) ?></span>
+                        </td>
                         <td>
                             <?php if ((int) $ad['status_aktif'] === 1): ?>
                                 <span class="badge bg-success-subtle text-success">Aktif</span>
@@ -85,7 +88,7 @@
         <form action="<?= base_url('admin/pengguna/store-admin') ?>" method="post" class="modal-content">
             <?= csrf_field() ?>
             <div class="modal-header">
-                <h6 class="modal-title fw-bold">Tambah Admin / Owner Baru</h6>
+                <h6 class="modal-title fw-bold">Tambah Akun Baru (Owner / Admin / Kasir)</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body small">
@@ -112,6 +115,7 @@
                         <label class="form-label">Role</label>
                         <select name="role" class="form-select form-select-sm">
                             <option value="ADMIN">ADMIN</option>
+                            <option value="KASIR">KASIR (input walk-in)</option>
                             <option value="OWNER">OWNER</option>
                         </select>
                     </div>

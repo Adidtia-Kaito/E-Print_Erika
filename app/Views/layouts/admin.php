@@ -101,49 +101,61 @@
         </div>
         <div>
             <div class="fw-bold text-white lh-1">Erika</div>
-            <small class="text-white-50" style="font-size: 0.65rem; letter-spacing: 0.08em;">ADMIN PANEL</small>
+            <small class="text-white-50" style="font-size: 0.65rem; letter-spacing: 0.08em;"><?= session()->get('admin_role') === 'KASIR' ? 'PANEL KASIR' : 'ADMIN PANEL' ?></small>
         </div>
     </div>
 
+    <?php
+    $role    = (string) session()->get('admin_role');
+    $isStaf  = in_array($role, ['OWNER', 'ADMIN'], true);   // Owner / Admin
+    $menuAktif = $activeMenu ?? '';
+    ?>
     <div class="flex-grow-1 overflow-auto pb-3">
         <div class="sidebar-section">Operasional</div>
-        <a href="<?= base_url('admin/dashboard') ?>" class="nav-link <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>">
-            <i class="bi bi-grid-1x2"></i> Dashboard
+        <?php if ($isStaf): ?>
+            <a href="<?= base_url('admin/dashboard') ?>" class="nav-link <?= $menuAktif === 'dashboard' ? 'active' : '' ?>">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+        <?php endif; ?>
+        <a href="<?= base_url('admin/kasir') ?>" class="nav-link <?= $menuAktif === 'kasir' ? 'active' : '' ?>">
+            <i class="bi bi-shop"></i> Kasir Walk-in
         </a>
-        <a href="<?= base_url('admin/pesanan') ?>" class="nav-link <?= ($activeMenu ?? '') === 'pesanan' ? 'active' : '' ?>">
+        <a href="<?= base_url('admin/pesanan') ?>" class="nav-link <?= $menuAktif === 'pesanan' ? 'active' : '' ?>">
             <i class="bi bi-receipt"></i> Pesanan
         </a>
-        <a href="<?= base_url('admin/antrean') ?>" class="nav-link <?= ($activeMenu ?? '') === 'antrean' ? 'active' : '' ?>">
+        <a href="<?= base_url('admin/antrean') ?>" class="nav-link <?= $menuAktif === 'antrean' ? 'active' : '' ?>">
             <i class="bi bi-list-task"></i> Antrean
         </a>
 
-        <div class="sidebar-section">Katalog</div>
-        <a href="<?= base_url('admin/layanan') ?>" class="nav-link <?= ($activeMenu ?? '') === 'layanan' ? 'active' : '' ?>">
-            <i class="bi bi-layers"></i> Layanan & Opsi
-        </a>
-        <a href="<?= base_url('admin/promo') ?>" class="nav-link <?= ($activeMenu ?? '') === 'promo' ? 'active' : '' ?>">
-            <i class="bi bi-tag"></i> Promo
-        </a>
+        <?php if ($isStaf): ?>
+            <div class="sidebar-section">Katalog</div>
+            <a href="<?= base_url('admin/layanan') ?>" class="nav-link <?= $menuAktif === 'layanan' ? 'active' : '' ?>">
+                <i class="bi bi-layers"></i> Layanan & Opsi
+            </a>
+            <a href="<?= base_url('admin/promo') ?>" class="nav-link <?= $menuAktif === 'promo' ? 'active' : '' ?>">
+                <i class="bi bi-tag"></i> Promo
+            </a>
 
-        <div class="sidebar-section">Inventori</div>
-        <a href="<?= base_url('admin/inventori') ?>" class="nav-link <?= ($activeMenu ?? '') === 'inventori' ? 'active' : '' ?>">
-            <i class="bi bi-box-seam"></i> Bahan & Produk
-        </a>
-        <a href="<?= base_url('admin/pembelian') ?>" class="nav-link <?= ($activeMenu ?? '') === 'pembelian' ? 'active' : '' ?>">
-            <i class="bi bi-truck"></i> Pembelian & Pemasok
-        </a>
+            <div class="sidebar-section">Inventori</div>
+            <a href="<?= base_url('admin/inventori') ?>" class="nav-link <?= $menuAktif === 'inventori' ? 'active' : '' ?>">
+                <i class="bi bi-box-seam"></i> Bahan & Produk
+            </a>
+            <a href="<?= base_url('admin/pembelian') ?>" class="nav-link <?= $menuAktif === 'pembelian' ? 'active' : '' ?>">
+                <i class="bi bi-truck"></i> Pembelian & Pemasok
+            </a>
 
-        <div class="sidebar-section">Keuangan</div>
-        <a href="<?= base_url('admin/pembayaran') ?>" class="nav-link <?= ($activeMenu ?? '') === 'pembayaran' ? 'active' : '' ?>">
-            <i class="bi bi-credit-card"></i> Pembayaran
-        </a>
+            <div class="sidebar-section">Keuangan</div>
+            <a href="<?= base_url('admin/pembayaran') ?>" class="nav-link <?= $menuAktif === 'pembayaran' ? 'active' : '' ?>">
+                <i class="bi bi-credit-card"></i> Pembayaran
+            </a>
+        <?php endif; ?>
 
-        <?php if (session()->get('admin_role') === 'OWNER'): ?>
+        <?php if ($role === 'OWNER'): ?>
             <div class="sidebar-section">Owner</div>
-            <a href="<?= base_url('admin/laporan') ?>" class="nav-link <?= ($activeMenu ?? '') === 'laporan' ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/laporan') ?>" class="nav-link <?= $menuAktif === 'laporan' ? 'active' : '' ?>">
                 <i class="bi bi-bar-chart-line"></i> Laporan
             </a>
-            <a href="<?= base_url('admin/pengguna') ?>" class="nav-link <?= ($activeMenu ?? '') === 'pengguna' ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/pengguna') ?>" class="nav-link <?= $menuAktif === 'pengguna' ? 'active' : '' ?>">
                 <i class="bi bi-people"></i> Pengguna
             </a>
         <?php endif; ?>

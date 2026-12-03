@@ -64,7 +64,7 @@
                     <span class="fs-4 fw-bold">Erika</span>
                 </div>
                 <h2 class="fw-bold lh-base mt-4">Kelola pesanan, antrean, dan stok dalam satu tempat.</h2>
-                <p class="text-white-50 mt-3 small">Panel khusus Admin & Owner Percetakan Erika.</p>
+                <p class="text-white-50 mt-3 small">Panel khusus Owner, Admin &amp; Kasir Percetakan Erika.</p>
             </div>
             <div class="small text-white-50">&copy; 2026 Percetakan Erika</div>
         </div>
@@ -108,7 +108,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-erika w-100 mb-3">Masuk</button>
-                <p class="text-center text-muted small mb-0">Hak akses mengikuti role akun: <strong>Owner</strong> atau <strong>Admin</strong>.</p>
+                <p class="text-center text-muted small mb-0">Hak akses mengikuti role akun: <strong>Owner</strong>, <strong>Admin</strong>, atau <strong>Kasir</strong>.</p>
             </form>
         </div>
     </div>

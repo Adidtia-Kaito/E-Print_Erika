@@ -14,7 +14,7 @@ class FileUploadService
     private const MAX_BUKTI_BYTES   = 5242880;  // 5 MB
     private const MAX_PROFIL_BYTES  = 2097152;  // 2 MB
 
-    private const ALLOWED_DOKUMEN_EXT = ['pdf', 'doc', 'docx'];
+    private const ALLOWED_DOKUMEN_EXT = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'];
     private const ALLOWED_DOKUMEN_MIME = [
         'application/pdf',
         'application/x-pdf',
@@ -23,6 +23,9 @@ class FileUploadService
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/zip',
         'application/octet-stream',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
     ];
 
     /**
@@ -45,7 +48,7 @@ class FileUploadService
         $mime = strtolower((string) $file->getMimeType());
 
         if (! in_array($ext, self::ALLOWED_DOKUMEN_EXT, true)) {
-            throw new RuntimeException('Format berkas hanya boleh .pdf, .doc, atau .docx.');
+            throw new RuntimeException('Format berkas hanya boleh .pdf, .doc, .docx, .jpg, .jpeg, .png, atau .webp.');
         }
         if ($mime !== '' && ! in_array($mime, self::ALLOWED_DOKUMEN_MIME, true)) {
             throw new RuntimeException('Tipe MIME berkas dokumen tidak valid.');

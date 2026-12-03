@@ -338,6 +338,7 @@
             if (kode.startsWith('SPD')) return apiUrl(`pesan/spanduk?id_layanan=${id}`);
             if (kode.startsWith('UND')) return apiUrl(`pesan/undangan?id_layanan=${id}`);
             if (kode.startsWith('BNR')) return apiUrl(`pesan/banner?id_layanan=${id}`);
+            if (kode.startsWith('FTO')) return apiUrl(`pesan/foto?id_layanan=${id}`);
             if (kode.startsWith('PRT')) return apiUrl(`pesan/dokumen?id_layanan=${id}`);
             return apiUrl(`pesan/${id}`);
         }
@@ -718,12 +719,19 @@
                 }
             }
 
-            // Tampilkan/Sembunyikan Upload Dokumen jika butuh_file == 1
+            // Tampilkan Upload File di semua layanan (badge menyesuaikan butuh_file == 1)
             const fileSection = document.getElementById('cfg-section-file');
+            const fileBadge = document.getElementById('cfg-file-badge');
+            const needFile = Number(layanan.butuh_file) === 1;
             if (fileSection) {
-                const needFile = Number(layanan.butuh_file) === 1;
-                fileSection.classList.toggle('hidden', !needFile);
-                if (needFile) this.bindDropzone();
+                fileSection.classList.remove('hidden');
+                this.bindDropzone();
+            }
+            if (fileBadge) {
+                fileBadge.textContent = needFile ? 'Wajib diunggah' : 'Opsional';
+                fileBadge.className = needFile
+                    ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-magenta/10 text-magenta'
+                    : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface text-muted';
             }
 
             // Tampilkan/Sembunyikan Dimensi jika butuh_dimensi == 1
@@ -772,7 +780,7 @@
 
             section.classList.remove('hidden');
             container.innerHTML = entries.map(([grupNama, opts]) => {
-                const isSingle = opts.some((o) => Number(o.wajib_dipilih) === 1) || opts.length > 1 && ['Rangka', 'Bahan', 'Jilid'].includes(grupNama);
+                const isSingle = opts.some((o) => Number(o.wajib_dipilih) === 1) || opts.length > 1 && ['Rangka', 'Bahan', 'Bahan Kertas', 'Ukuran Foto', 'Jilid'].includes(grupNama);
                 return `
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -881,13 +889,13 @@
         },
 
         handleFiles(fileList) {
-            const allowedExt = ['pdf', 'doc', 'docx'];
+            const allowedExt = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'];
             const maxBytes = 50 * 1024 * 1024; // 50 MB
 
             for (const file of Array.from(fileList)) {
                 const ext = (file.name.split('.').pop() || '').toLowerCase();
                 if (!allowedExt.includes(ext)) {
-                    ErikaUI.toast(`Format "${file.name}" ditolak. Hanya .pdf, .doc, .docx yang diizinkan.`, 'error');
+                    ErikaUI.toast(`Format "${file.name}" ditolak. Hanya .pdf, .doc, .docx, .jpg, .jpeg, .png, atau .webp yang diizinkan.`, 'error');
                     continue;
                 }
                 if (file.size > maxBytes) {
@@ -1120,7 +1128,7 @@
             if (!lay) return;
 
             if (Number(lay.butuh_file) === 1 && this.state.selectedFiles.length === 0) {
-                ErikaUI.toast('Silakan unggah minimal 1 file dokumen (.pdf, .doc, .docx) terlebih dahulu.', 'warning');
+                ErikaUI.toast('Silakan unggah minimal 1 file cetak (.pdf, .doc, .docx, .jpg, .png) terlebih dahulu.', 'warning');
                 return;
             }
 

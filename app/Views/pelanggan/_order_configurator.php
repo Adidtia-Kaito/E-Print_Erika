@@ -44,21 +44,24 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
         <!-- Kolom Kiri: Form Konfigurasi -->
         <div class="lg:col-span-8 space-y-6">
 
-            <!-- Section Upload Dokumen (Ditampilkan otomatis jika layanan.butuh_file == 1) -->
-            <div id="cfg-section-file" class="hidden bg-white rounded-[20px] border border-line p-6 sm:p-7 space-y-5">
+            <!-- Section Upload File (Tampil untuk semua layanan; wajib/opsional sesuai layanan) -->
+            <div id="cfg-section-file" class="bg-white rounded-[20px] border border-line p-6 sm:p-7 space-y-5">
                 <div class="flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-primary text-white text-[13px] font-bold flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                     </span>
-                    <div>
-                        <h2 class="font-bold text-[18px] text-ink">Upload Dokumen Siap Cetak</h2>
-                        <p class="text-[13px] text-muted mt-0.5">Format yang diizinkan: <strong>.pdf, .doc, .docx</strong> &bull; Maksimal 50 MB per berkas.</p>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-bold text-[18px] text-ink">Upload File Siap Cetak</h2>
+                            <span id="cfg-file-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface text-muted">Opsional</span>
+                        </div>
+                        <p class="text-[13px] text-muted mt-0.5">Format yang diizinkan: <strong>.pdf, .doc, .docx, .jpg, .jpeg, .png, .webp</strong> &bull; Maksimal 50 MB per berkas.</p>
                     </div>
                 </div>
 
                 <!-- Drag-and-drop Dropzone -->
                 <div id="cfg-dropzone" class="cursor-pointer rounded-2xl border-2 border-dashed border-line hover:border-primary/60 bg-surface/60 transition px-6 py-8 text-center">
-                    <input id="cfg-file-input" type="file" accept=".pdf,.doc,.docx" multiple class="hidden">
+                    <input id="cfg-file-input" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" multiple class="hidden">
                     <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center mb-3">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                     </div>

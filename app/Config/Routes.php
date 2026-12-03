@@ -13,6 +13,7 @@ $routes->get('pesan/dokumen', 'Home::pesanDokumen');
 $routes->get('pesan/spanduk', 'Home::pesanSpanduk');
 $routes->get('pesan/undangan', 'Home::pesanUndangan');
 $routes->get('pesan/banner', 'Home::pesanBanner');
+$routes->get('pesan/foto', 'Home::pesanFoto');
 $routes->get('pesan/(:num)', 'Home::pesan/$1');
 $routes->get('keranjang', 'Home::keranjang');
 $routes->get('pesanan-saya', 'Home::pesananSaya');

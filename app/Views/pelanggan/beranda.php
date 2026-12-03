@@ -106,7 +106,7 @@
         <h3 class="text-[18px] font-bold text-ink mb-4">Pilihan Bahan — tersedia di toko kami</h3>
         <div class="flex flex-wrap gap-2.5">
             <?php
-            $bahanChips = ['HVS 70 gr', 'HVS 80 gr', 'Art Paper 120 gr', 'Art Carton 260 gr', 'Flexi 280', 'Flexi 340', 'Albatros', 'Sticker Vinyl'];
+            $bahanChips = ['HVS 70 gr', 'HVS 80 gr', 'Kertas Foto Premium Glossy', 'Art Paper 120 gr', 'Art Carton 260 gr', 'Flexi 280', 'Flexi 340', 'Albatros', 'Sticker Vinyl'];
             foreach ($bahanChips as $chip):
             ?>
                 <span class="px-4 py-2 rounded-full bg-white border border-line text-[13px] font-semibold text-ink shadow-2xs">

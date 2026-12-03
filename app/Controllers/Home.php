@@ -23,7 +23,7 @@ class Home extends BaseController
     public function pesanDokumen(): string
     {
         return view('pelanggan/pesan_dokumen', [
-            'title'     => 'Print Dokumen & Jilid',
+            'title'     => 'Printing',
             'activeNav' => 'layanan',
             'idLayanan' => (int) ($this->request->getGet('id_layanan') ?? 0),
         ]);
@@ -56,6 +56,15 @@ class Home extends BaseController
         ]);
     }
 
+    public function pesanFoto(): string
+    {
+        return view('pelanggan/pesan_foto', [
+            'title'     => 'Printing Foto',
+            'activeNav' => 'layanan',
+            'idLayanan' => (int) ($this->request->getGet('id_layanan') ?? 0),
+        ]);
+    }
+
     public function pesan(int $idLayanan): string
     {
         $db      = \Config\Database::connect();
@@ -72,6 +81,8 @@ class Home extends BaseController
             $nav  = 'template';
         } elseif (str_starts_with($kode, 'BNR') || ((int) ($layanan['id_kategori_layanan'] ?? 0) === 4)) {
             $view = 'pelanggan/pesan_banner';
+        } elseif (str_starts_with($kode, 'FTO')) {
+            $view = 'pelanggan/pesan_foto';
         }
 
         return view($view, [

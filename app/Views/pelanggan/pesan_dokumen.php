@@ -33,8 +33,8 @@ ob_start();
 $extraSectionsHtml = ob_get_clean();
 
 echo view('pelanggan/_order_configurator', [
-    'pageTitle'         => 'Print Dokumen & Jilid',
-    'pageSubtitle'      => 'Print biasa, upload dokumen PDF/Word, serta pilihan jilid lakban, spiral kawat, atau buku.',
+    'pageTitle'         => 'Printing',
+    'pageSubtitle'      => 'Cetak dokumen A4/F4/A3 hitam putih atau warna, upload file langsung, dengan 3 pilihan jilid opsional.',
     'defaultKodePrefix' => 'PRT',
     'initialIdLayanan'  => $idLayanan ?? 0,
     'defaultHalaman'    => 1,

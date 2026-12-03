@@ -67,11 +67,11 @@ $routes->group('admin', function ($routes) use ($semua, $staf, $owner, $kasirOn)
     $routes->post('pembayaran/konfirmasi', 'Admin\OperasionalController::konfirmasiPembayaran', $staf);
 
     // A10 & A11 - Khusus Owner
-    $routes->get('laporan', 'Admin\OwnerController::laporan', $owner);
-    $routes->get('laporan/export/(:segment)', 'Admin\OwnerController::exportLaporan/$1', $owner);
-    $routes->get('pengguna', 'Admin\OwnerController::pengguna', $owner);
-    $routes->post('pengguna/store-admin', 'Admin\OwnerController::storeAdmin', $owner);
-    $routes->post('pengguna/toggle-status/(:num)', 'Admin\OwnerController::toggleStatusAdmin/$1', $owner);
+    $routes->get('laporan', 'Admin\OwnerController::laporan', ['filter' => 'adminauth:OWNER']);
+    $routes->get('laporan/export/(:segment)', 'Admin\OwnerController::exportLaporan/$1', ['filter' => 'adminauth:OWNER']);
+    $routes->get('pengguna', 'Admin\OwnerController::pengguna', ['filter' => 'adminauth:OWNER']);
+    $routes->post('pengguna/store-admin', 'Admin\OwnerController::storeAdmin', ['filter' => 'adminauth:OWNER']);
+    $routes->post('pengguna/toggle-status/(:num)', 'Admin\OwnerController::toggleStatusAdmin/$1', ['filter' => 'adminauth:OWNER']);
 });
 
 // ============================================================
@@ -88,6 +88,8 @@ $routes->get('api/pelanggan/katalog', 'Api\Pelanggan\KatalogController::index');
 $routes->post('api/pelanggan/hitung-estimasi', 'Api\Pelanggan\KatalogController::hitungEstimasi');
 
 // Rute API Terproteksi JWT
+$routes->post('api/midtrans/notification', 'Api\MidtransController::notification');
+
 $routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($routes) {
     $routes->get('profil', 'Api\Pelanggan\AuthController::profil');
     $routes->post('profil/update', 'Api\Pelanggan\AuthController::updateProfil');
@@ -99,4 +101,7 @@ $routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($
     $routes->get('pesanan/(:num)', 'Api\Pelanggan\PesananController::detail/$1');
     $routes->post('pesanan/(:num)/revisi-file', 'Api\Pelanggan\PesananController::revisiFile/$1');
     $routes->post('pesanan/(:num)/komplain', 'Api\Pelanggan\PesananController::komplain/$1');
+
+    //Checkout routes (protected by JWT)
+    $routes->post('pesanan/(:num)/bayar', 'Api\Pelanggan\PembayaranController::token/$1');
 });

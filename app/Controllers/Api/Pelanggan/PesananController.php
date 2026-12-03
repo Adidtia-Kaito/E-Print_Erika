@@ -39,13 +39,11 @@ class PesananController extends BaseApiController
         $namaPesanan      = trim((string) $this->request->getPost('nama_pesanan'));
         $catatanPelanggan = trim((string) $this->request->getPost('catatan_pelanggan'));
         $kodePromo        = trim((string) $this->request->getPost('kode_promo'));
-        $metodePembayaran = strtoupper(trim((string) $this->request->getPost('metode_pembayaran')));
+        $bayarOnline      = $this->request->getPost('bayar_online') === '1';
+        $metodePembayaran = $bayarOnline ? 'QRIS' : 'TUNAI';
 
         if ($namaPesanan === '') {
             return $this->respondJson(false, 'Nama pesanan wajib diisi.', null, 422);
-        }
-        if (! in_array($metodePembayaran, ['QRIS', 'TRANSFER_BANK', 'TUNAI'], true)) {
-            return $this->respondJson(false, 'Metode pembayaran tidak valid (pilih QRIS, TRANSFER_BANK, atau TUNAI).', null, 422);
         }
 
         $itemsLayananRaw = $this->request->getPost('items_layanan');
@@ -55,12 +53,6 @@ class PesananController extends BaseApiController
 
         if (empty($itemsLayanan) && empty($itemsProduk)) {
             return $this->respondJson(false, 'Minimal harus ada 1 item layanan atau produk ATK.', null, 422);
-        }
-
-        $buktiFile = $this->request->getFile('bukti_pembayaran');
-        $hasBukti  = $buktiFile && $buktiFile->getError() !== UPLOAD_ERR_NO_FILE;
-        if ($metodePembayaran !== 'TUNAI' && ! $hasBukti) {
-            return $this->respondJson(false, 'Bukti pembayaran wajib diunggah untuk metode QRIS atau TRANSFER_BANK.', null, 422);
         }
 
         $uploadedFiles = $this->request->getFileMultiple('files_layanan') ?: [];
@@ -81,7 +73,7 @@ class PesananController extends BaseApiController
                 'tipe_pesanan'      => 'ONLINE',
                 'no_kontak'         => $pelanggan['no_wa'] ?? null,
                 'status_pesanan'    => 'MENUNGGU_KONFIRMASI',
-                'status_pembayaran' => $hasBukti ? 'MENUNGGU_VERIFIKASI' : 'BELUM_BAYAR',
+                'status_pembayaran' => 'BELUM_BAYAR',
                 'catatan_pelanggan' => $catatanPelanggan !== '' ? $catatanPelanggan : null,
                 'waktu_pesan'       => $now,
                 'nama_pengambil'    => $pelanggan['nama_lengkap'] ?? null,
@@ -235,21 +227,19 @@ class PesananController extends BaseApiController
             ]);
 
             $pathBukti = null;
-            if ($hasBukti && $buktiFile) {
-                $pathBukti = $uploadService->uploadBukti($buktiFile);
-            }
 
             $orderIdGateway = $this->generateOrderIdGateway($db);
-            $db->table('pembayaran')->insert([
-                'id_pesanan'        => $idPesanan,
-                'order_id_gateway'  => $orderIdGateway,
-                'metode_pembayaran' => $metodePembayaran,
-                'nama_channel'      => $metodePembayaran,
-                'jumlah_tagihan'    => $totalBayar,
-                'jumlah_dibayar'    => 0.00,
-                'status_pembayaran' => 'MENUNGGU_VERIFIKASI',
-                'bukti_pembayaran'  => $pathBukti,
-            ]);
+            if (! $bayarOnline) {
+                $db->table('pembayaran')->insert([
+                    'id_pesanan'        => $idPesanan,
+                    'order_id_gateway'  => $this->generateOrderIdGateway($db),
+                    'metode_pembayaran' => 'TUNAI',
+                    'nama_channel'      => 'TUNAI',
+                    'jumlah_tagihan'    => $totalBayar,
+                    'jumlah_dibayar'    => 0.00,
+                    'status_pembayaran' => 'MENUNGGU_VERIFIKASI',
+                ]);
+            }
 
             $nomorAntrean = $this->generateNomorAntrean($db);
             $db->table('antrean')->insert([
@@ -272,6 +262,7 @@ class PesananController extends BaseApiController
                 'kode_pesanan'  => $kodePesanan,
                 'nomor_antrean' => $nomorAntrean,
                 'total_bayar'   => $totalBayar,
+                'bayar_online'  => $bayarOnline,
             ], 201);
         } catch (Throwable $e) {
             $db->transRollback();
@@ -286,12 +277,15 @@ class PesananController extends BaseApiController
         $db          = Database::connect();
 
         $rows = $db->table('pesanan p')
-            ->select('p.*, a.nomor_antrean, a.status_antrean, a.prioritas')
-            ->join('antrean a', 'a.id_pesanan = p.id_pesanan', 'left')
-            ->where('p.id_pelanggan', $idPelanggan)
-            ->orderBy('p.waktu_pesan', 'DESC')
-            ->get()
-            ->getResultArray();
+        ->select('p.*, a.nomor_antrean, a.status_antrean, a.prioritas,
+            (SELECT pb.metode_pembayaran FROM pembayaran pb
+            WHERE pb.id_pesanan = p.id_pesanan
+            ORDER BY pb.id_pembayaran DESC LIMIT 1) AS metode_pembayaran', false)
+        ->join('antrean a', 'a.id_pesanan = p.id_pesanan', 'left')
+        ->where('p.id_pelanggan', $idPelanggan)
+        ->orderBy('p.waktu_pesan', 'DESC')
+        ->get()
+        ->getResultArray();
 
         return $this->respondJson(true, 'Daftar pesanan berhasil diambil.', $rows);
     }

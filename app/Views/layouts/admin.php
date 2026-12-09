@@ -106,8 +106,8 @@
     </div>
 
     <?php
-    $role    = (string) session()->get('admin_role');
-    $isStaf  = in_array($role, ['OWNER', 'ADMIN'], true);   // Owner / Admin
+    $role      = (string) session()->get('admin_role');
+    $isStaf    = in_array($role, ['OWNER', 'ADMIN'], true);
     $menuAktif = $activeMenu ?? '';
     ?>
     <div class="flex-grow-1 overflow-auto pb-3">
@@ -131,6 +131,9 @@
             <div class="sidebar-section">Katalog</div>
             <a href="<?= base_url('admin/layanan') ?>" class="nav-link <?= $menuAktif === 'layanan' ? 'active' : '' ?>">
                 <i class="bi bi-layers"></i> Layanan & Opsi
+            </a>
+            <a href="<?= base_url('admin/template') ?>" class="nav-link <?= $menuAktif === 'template' ? 'active' : '' ?>">
+                <i class="bi bi-images"></i> Template Desain
             </a>
             <a href="<?= base_url('admin/promo') ?>" class="nav-link <?= $menuAktif === 'promo' ? 'active' : '' ?>">
                 <i class="bi bi-tag"></i> Promo
@@ -164,11 +167,11 @@
     <div class="p-3 border-top border-secondary border-opacity-25 d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-2">
             <div class="rounded-circle bg-warning text-dark fw-bold d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                <?= strtoupper(substr(session()->get('admin_nama') ?? 'ER', 0, 2)) ?>
+                <?= strtoupper(substr((string) (session()->get('admin_nama') ?? 'ER'), 0, 2)) ?>
             </div>
             <div class="lh-sm">
                 <div class="text-white fw-semibold small"><?= esc(session()->get('admin_nama')) ?></div>
-                <small class="text-white-50" style="font-size:0.72rem;"><?= esc(ucfirst(strtolower(session()->get('admin_role')))) ?></small>
+                <small class="text-white-50" style="font-size:0.72rem;"><?= esc(ucfirst(strtolower((string) session()->get('admin_role')))) ?></small>
             </div>
         </div>
         <a href="<?= base_url('admin/logout') ?>" class="text-white-50" title="Keluar"><i class="bi bi-box-arrow-right"></i></a>

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 25, 2026 at 03:09 PM
+-- Generation Time: Dec 09, 2026 at 04:40 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -35,17 +35,20 @@ CREATE TABLE `admin` (
   `kata_sandi` varchar(255) NOT NULL,
   `username` varchar(50) NOT NULL,
   `role` enum('OWNER','ADMIN','KASIR') NOT NULL DEFAULT 'ADMIN',
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `terakhir_login` datetime DEFAULT NULL,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `admin`
 --
 
-INSERT INTO `admin` (`id_admin`, `nama_lengkap`, `email`, `no_wa`, `kata_sandi`, `username`, `role`, `status_aktif`) VALUES
-(1, 'Erika Siregar', 'erika@percetakan.id', '0812-0000-0001', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'erika', 'OWNER', 1),
-(2, 'Rina Pratiwi', 'rina@percetakan.id', '0812-0000-0002', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'rina.admin', 'ADMIN', 1),
-(3, 'Joko Santoso', 'joko@percetakan.id', '0812-0000-0003', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'joko.admin', 'ADMIN', 0);
+INSERT INTO `admin` (`id_admin`, `nama_lengkap`, `email`, `no_wa`, `kata_sandi`, `username`, `role`, `status_aktif`, `terakhir_login`, `dibuat_pada`) VALUES
+(1, 'Erika Sari (Owner)', 'erika@percetakanerika.id', '081260000001', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'erika', 'OWNER', 1, NULL, '2026-12-09 15:32:26'),
+(2, 'Rina Wulandari', 'rina@percetakanerika.id', '081260000002', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'rina.admin', 'ADMIN', 1, NULL, '2026-12-09 15:32:26'),
+(3, 'Budi Santoso (Kasir)', 'kasir@percetakanerika.id', '081260000003', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'kasir', 'KASIR', 1, NULL, '2026-12-09 15:32:26'),
+(4, 'Joko Pratama', 'joko@percetakanerika.id', '081260000004', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'joko.admin', 'ADMIN', 0, NULL, '2026-12-09 15:32:26');
 
 -- --------------------------------------------------------
 
@@ -55,13 +58,16 @@ INSERT INTO `admin` (`id_admin`, `nama_lengkap`, `email`, `no_wa`, `kata_sandi`,
 
 CREATE TABLE `antrean` (
   `id_antrean` int(11) NOT NULL,
-  `tanggal_antrean` date NOT NULL,
-  `waktu_mulai` datetime DEFAULT NULL,
-  `nomor_antrean` varchar(20) NOT NULL,
-  `status_antrean` enum('MENUNGGU','DIKERJAKAN','SIAP_DIAMBIL','SELESAI') NOT NULL DEFAULT 'MENUNGGU',
-  `prioritas` enum('NORMAL','TINGGI') NOT NULL DEFAULT 'NORMAL',
-  `waktu_masuk` datetime NOT NULL DEFAULT current_timestamp(),
   `id_pesanan` int(11) NOT NULL,
+  `tanggal_antrean` date NOT NULL,
+  `nomor_antrean` varchar(20) NOT NULL,
+  `jenis_antrean` enum('REGULER','BESAR') NOT NULL DEFAULT 'REGULER',
+  `durasi_menit` int(11) NOT NULL DEFAULT 30,
+  `estimasi_siap` datetime DEFAULT NULL,
+  `status_antrean` enum('MENUNGGU','DIKERJAKAN','SIAP_DIAMBIL','SELESAI') NOT NULL DEFAULT 'MENUNGGU',
+  `prioritas` enum('NORMAL','PRIORITAS') NOT NULL DEFAULT 'NORMAL',
+  `waktu_masuk` datetime NOT NULL DEFAULT current_timestamp(),
+  `waktu_mulai` datetime DEFAULT NULL,
   `waktu_selesai` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -69,12 +75,8 @@ CREATE TABLE `antrean` (
 -- Dumping data for table `antrean`
 --
 
-INSERT INTO `antrean` (`id_antrean`, `tanggal_antrean`, `waktu_mulai`, `nomor_antrean`, `status_antrean`, `prioritas`, `waktu_masuk`, `id_pesanan`, `waktu_selesai`) VALUES
-(1, '2026-11-25', '2026-11-25 14:08:26', 'A-017', 'DIKERJAKAN', 'NORMAL', '2026-11-25 14:40:00', 5, NULL),
-(2, '2026-11-25', '2026-11-25 14:45:00', 'A-014', 'MENUNGGU', 'NORMAL', '2026-11-25 14:20:00', 1, NULL),
-(3, '2026-11-25', '2026-11-25 14:10:00', 'A-013', 'SIAP_DIAMBIL', 'NORMAL', '2026-11-25 11:40:00', 3, NULL),
-(4, '2026-11-25', '2026-11-25 13:10:00', 'A-011', 'SIAP_DIAMBIL', 'NORMAL', '2026-11-25 13:05:00', 2, '2026-11-25 13:50:00'),
-(5, '2026-11-25', '2026-11-25 11:30:00', 'A-009', 'MENUNGGU', 'NORMAL', '2026-11-25 11:00:00', 6, '2026-11-25 12:30:00');
+INSERT INTO `antrean` (`id_antrean`, `id_pesanan`, `tanggal_antrean`, `nomor_antrean`, `jenis_antrean`, `durasi_menit`, `estimasi_siap`, `status_antrean`, `prioritas`, `waktu_masuk`, `waktu_mulai`, `waktu_selesai`) VALUES
+(1, 1, '2026-12-09', 'A-001', 'REGULER', 15, '2026-12-09 15:51:00', 'SIAP_DIAMBIL', 'NORMAL', '2026-12-09 15:36:00', '2026-12-09 15:39:28', '2026-12-09 15:39:29');
 
 -- --------------------------------------------------------
 
@@ -84,30 +86,30 @@ INSERT INTO `antrean` (`id_antrean`, `tanggal_antrean`, `waktu_mulai`, `nomor_an
 
 CREATE TABLE `bahan_baku` (
   `id_bahan` int(11) NOT NULL,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp(),
   `kode_bahan` varchar(30) NOT NULL,
-  `nama_bahan` varchar(100) NOT NULL,
+  `nama_bahan` varchar(120) NOT NULL,
+  `jenis_bahan` varchar(60) NOT NULL,
   `stok` int(11) NOT NULL DEFAULT 0,
-  `satuan` varchar(20) NOT NULL,
-  `jenis_bahan` varchar(30) NOT NULL,
   `stok_minimum` int(11) NOT NULL DEFAULT 5,
+  `satuan` varchar(30) NOT NULL DEFAULT 'lembar',
   `harga_beli_terakhir` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `bahan_baku`
 --
 
-INSERT INTO `bahan_baku` (`id_bahan`, `dibuat_pada`, `kode_bahan`, `nama_bahan`, `stok`, `satuan`, `jenis_bahan`, `stok_minimum`, `harga_beli_terakhir`, `status_aktif`) VALUES
-(1, '2026-11-25 19:49:12', 'BHN-001', 'HVS 80 gr (rim)', 42, 'rim', 'Kertas', 10, 52000.00, 1),
-(2, '2026-11-25 19:49:12', 'BHN-004', 'Art Carton 260 gr', 80, 'lbr', 'Kertas', 200, 1100.00, 1),
-(3, '2026-11-25 19:49:12', 'BHN-007', 'Flexi 340 gr', 12, 'm', 'Spanduk', 30, 14500.00, 1),
-(4, '2026-11-25 19:49:12', 'BHN-008', 'Albatros', 65, 'm', 'Spanduk', 30, 28000.00, 1),
-(5, '2026-11-25 19:49:12', 'BHN-011', 'Tinta Cyan', 1, 'btl', 'Tinta', 3, 85000.00, 1),
-(6, '2026-11-25 19:49:12', 'BHN-015', 'Kawat Spiral 10mm', 6, 'pak', 'Jilid', 10, 38000.00, 1),
-(7, '2026-11-25 19:49:12', 'BHN-016', 'Lakban Jilid', 24, 'rol', 'Jilid', 10, 9000.00, 1),
-(8, '2026-11-25 20:34:50', 'BHN-017', 'Kertas Jeruk', 10, 'rim', 'Kertas', 5, 20.00, 1);
+INSERT INTO `bahan_baku` (`id_bahan`, `kode_bahan`, `nama_bahan`, `jenis_bahan`, `stok`, `stok_minimum`, `satuan`, `harga_beli_terakhir`, `status_aktif`, `dibuat_pada`) VALUES
+(1, 'BHN-A4', 'Kertas HVS A4 80 gr', 'Kertas', 2481, 300, 'lembar', 110.00, 1, '2026-12-09 15:32:27'),
+(2, 'BHN-F4', 'Kertas HVS F4 / Folio 75 gr', 'Kertas', 1500, 250, 'lembar', 120.00, 1, '2026-12-09 15:32:27'),
+(3, 'BHN-FLX', 'Bahan Spanduk Flexi 280 gr', 'Flexi', 120, 20, 'm2', 12000.00, 1, '2026-12-09 15:32:27'),
+(4, 'BHN-UND', 'Kertas Art Carton Undangan', 'Kertas', 1000, 200, 'lembar', 600.00, 1, '2026-12-09 15:32:27'),
+(5, 'BHN-BNR', 'Bahan Albatros / Banner', 'Banner', 80, 15, 'set', 22000.00, 1, '2026-12-09 15:32:27'),
+(6, 'BHN-FTO', 'Kertas Foto Glossy 230 gr', 'Kertas Foto', 600, 100, 'lembar', 1200.00, 1, '2026-12-09 15:32:27'),
+(7, 'BHN-BKG', 'Stok Bingkai Foto Produksi', 'Bingkai', 85, 15, 'pcs', 14000.00, 1, '2026-12-09 15:32:27'),
+(8, 'BHN-TNT', 'Tinta Printer CMYK', 'Tinta', 24, 6, 'botol', 85000.00, 1, '2026-12-09 15:32:27');
 
 -- --------------------------------------------------------
 
@@ -118,21 +120,12 @@ INSERT INTO `bahan_baku` (`id_bahan`, `dibuat_pada`, `kode_bahan`, `nama_bahan`,
 CREATE TABLE `detail_pembelian` (
   `id_detail_pembelian` int(11) NOT NULL,
   `id_pembelian` int(11) NOT NULL,
+  `id_bahan` int(11) DEFAULT NULL,
   `id_produk` int(11) DEFAULT NULL,
   `jumlah` int(11) NOT NULL DEFAULT 1,
-  `id_bahan` int(11) DEFAULT NULL,
   `harga_beli_satuan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `sub_total` decimal(12,2) NOT NULL DEFAULT 0.00
+  `sub_total` decimal(14,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `detail_pembelian`
---
-
-INSERT INTO `detail_pembelian` (`id_detail_pembelian`, `id_pembelian`, `id_produk`, `jumlah`, `id_bahan`, `harga_beli_satuan`, `sub_total`) VALUES
-(1, 1, NULL, 20, 1, 52000.00, 1040000.00),
-(2, 1, NULL, 400, 2, 1100.00, 440000.00),
-(3, 1, 1, 2, NULL, 40000.00, 80000.00);
 
 -- --------------------------------------------------------
 
@@ -144,29 +137,26 @@ CREATE TABLE `detail_pesanan_layanan` (
   `id_detail_layanan` int(11) NOT NULL,
   `id_pesanan` int(11) NOT NULL,
   `id_layanan` int(11) NOT NULL,
-  `panjang_cm` decimal(8,2) DEFAULT NULL,
-  `jumlah_salinan` int(11) NOT NULL DEFAULT 1,
-  `harga_satuan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `status_item` varchar(30) NOT NULL DEFAULT 'MENUNGGU',
   `judul_pekerjaan` varchar(150) DEFAULT NULL,
+  `panjang_cm` decimal(10,2) DEFAULT NULL,
+  `lebar_cm` decimal(10,2) DEFAULT NULL,
   `jumlah_halaman` int(11) NOT NULL DEFAULT 1,
-  `sub_total` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `lebar_cm` decimal(8,2) DEFAULT NULL,
+  `jumlah_salinan` int(11) NOT NULL DEFAULT 1,
+  `kuantitas_hitung` int(11) NOT NULL DEFAULT 1,
+  `harga_satuan` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `sub_total` decimal(14,2) NOT NULL DEFAULT 0.00,
   `spesifikasi_tambahan` text DEFAULT NULL,
   `catatan_pekerjaan` text DEFAULT NULL,
-  `kuantitas_hitung` int(11) NOT NULL DEFAULT 1,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
+  `status_item` enum('MENUNGGU','DICETAK','SELESAI') NOT NULL DEFAULT 'MENUNGGU',
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `detail_pesanan_layanan`
 --
 
-INSERT INTO `detail_pesanan_layanan` (`id_detail_layanan`, `id_pesanan`, `id_layanan`, `panjang_cm`, `jumlah_salinan`, `harga_satuan`, `status_item`, `judul_pekerjaan`, `jumlah_halaman`, `sub_total`, `lebar_cm`, `spesifikasi_tambahan`, `catatan_pekerjaan`, `kuantitas_hitung`, `dibuat_pada`) VALUES
-(1, 1, 4, NULL, 1, 25000.00, 'DIPROSES', 'Spanduk Grand Opening', 1, 98000.00, NULL, NULL, NULL, 4, '2026-11-25 19:49:13'),
-(2, 2, 2, NULL, 1, 500.00, 'SELESAI', 'Skripsi Bab 1-3', 80, 45000.00, NULL, NULL, NULL, 80, '2026-11-25 19:49:13'),
-(3, 3, 6, NULL, 2, 55000.00, 'DIPROSES', 'Banner Event Kampus', 1, 245000.00, NULL, NULL, NULL, 2, '2026-11-25 19:49:13'),
-(4, 5, 5, NULL, 280, 1500.00, 'MENUNGGU', 'Undangan Anisa & Rizki', 1, 420000.00, NULL, NULL, NULL, 280, '2026-11-25 19:49:13');
+INSERT INTO `detail_pesanan_layanan` (`id_detail_layanan`, `id_pesanan`, `id_layanan`, `judul_pekerjaan`, `panjang_cm`, `lebar_cm`, `jumlah_halaman`, `jumlah_salinan`, `kuantitas_hitung`, `harga_satuan`, `sub_total`, `spesifikasi_tambahan`, `catatan_pekerjaan`, `status_item`, `dibuat_pada`) VALUES
+(1, 1, 1, 'Print Dokumen Standar', NULL, NULL, 19, 1, 19, 500.00, 12500.00, '{\"ukuran_kertas\":\"A4 (21 x 29,7 cm)\",\"warna_cetak\":\"Hitam Putih\",\"sisi_cetak\":\"1 Sisi\"}', NULL, 'MENUNGGU', '2026-12-09 15:36:00');
 
 -- --------------------------------------------------------
 
@@ -180,7 +170,7 @@ CREATE TABLE `detail_pesanan_produk` (
   `id_produk` int(11) NOT NULL,
   `jumlah` int(11) NOT NULL DEFAULT 1,
   `harga_satuan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `sub_total` decimal(12,2) NOT NULL DEFAULT 0.00
+  `sub_total` decimal(14,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -192,15 +182,22 @@ CREATE TABLE `detail_pesanan_produk` (
 CREATE TABLE `file_pesanan` (
   `id_file` int(11) NOT NULL,
   `id_detail_layanan` int(11) NOT NULL,
-  `dihapus_pada` datetime DEFAULT NULL,
-  `jenis_file` varchar(20) NOT NULL,
+  `jenis_file` varchar(30) DEFAULT NULL,
   `nama_file_asli` varchar(255) NOT NULL,
   `path_penyimpanan` varchar(255) NOT NULL,
   `nama_file_tersimpan` varchar(255) NOT NULL,
-  `jumlah_halaman_terdeteksi` int(11) NOT NULL DEFAULT 1,
-  `checksum_sha256` char(64) DEFAULT NULL,
-  `waktu_unggah` datetime NOT NULL DEFAULT current_timestamp()
+  `jumlah_halaman_terdeteksi` int(11) DEFAULT NULL,
+  `checksum_sha256` varchar(64) DEFAULT NULL,
+  `waktu_unggah` timestamp NOT NULL DEFAULT current_timestamp(),
+  `dihapus_pada` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `file_pesanan`
+--
+
+INSERT INTO `file_pesanan` (`id_file`, `id_detail_layanan`, `jenis_file`, `nama_file_asli`, `path_penyimpanan`, `nama_file_tersimpan`, `jumlah_halaman_terdeteksi`, `checksum_sha256`, `waktu_unggah`, `dihapus_pada`) VALUES
+(1, 1, 'pdf', 'LAPORAN_RANDOM_FOREST_ISPU_KELOMPOK 3.pdf', 'writable/uploads/dokumen/', 'dok_6b19756143d8e2.85131039.pdf', 19, '2280042fb16426d8dbfefb1db7410ef0e7f6ffac3045b688f559a1cf933b22dd', '2026-12-09 15:36:01', NULL);
 
 -- --------------------------------------------------------
 
@@ -222,10 +219,11 @@ CREATE TABLE `kategori_layanan` (
 --
 
 INSERT INTO `kategori_layanan` (`id_kategori_layanan`, `nama_kategori`, `slug`, `status_aktif`, `deskripsi`, `ikon`) VALUES
-(1, 'Print Dokumen & Jilid', 'print-dokumen', 1, 'Cetak dokumen hitam putih, warna, dan aneka jilid', 'bi-printer'),
-(2, 'Cetak Spanduk', 'cetak-spanduk', 1, 'Cetak spanduk outdoor & indoor bahan Flexi', 'bi-image'),
-(3, 'Cetak Undangan', 'cetak-undangan', 1, 'Cetak undangan pernikahan, khitanan, dan acara', 'bi-envelope-heart'),
-(4, 'Cetak Banner', 'cetak-banner', 1, 'X-Banner dan Roll-Banner promosi', 'bi-easel');
+(1, 'Printing Dokumen & Jilid', 'dokumen', 1, 'Cetak dokumen A5, A4, F4/Folio, A3 hitam putih atau warna dan penjilidan.', 'printer'),
+(2, 'Cetak Spanduk', 'spanduk', 1, 'Cetak spanduk outdoor & indoor bahan Flexi berbagai ukuran custom (cm/m²).', 'flag'),
+(3, 'Cetak Undangan', 'undangan', 1, 'Cetak undangan pernikahan, khitanan, dan acara ukuran standar Indonesia.', 'mail'),
+(4, 'Cetak Banner', 'banner', 1, 'X-Banner & Roll-Banner ukuran standar Indonesia (60x160, 80x180, 85x200 cm).', 'layout'),
+(5, 'Cetak Foto & Bingkai', 'foto', 1, 'Paket cetak foto ukuran standar 2R hingga 20R langsung terpasang rapi dalam bingkai pilihan.', 'camera');
 
 -- --------------------------------------------------------
 
@@ -236,16 +234,19 @@ INSERT INTO `kategori_layanan` (`id_kategori_layanan`, `nama_kategori`, `slug`, 
 CREATE TABLE `kategori_produk` (
   `id_kategori_produk` int(11) NOT NULL,
   `nama_kategori` varchar(100) NOT NULL,
-  `deskripsi` text DEFAULT NULL
+  `deskripsi` text DEFAULT NULL,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `kategori_produk`
 --
 
-INSERT INTO `kategori_produk` (`id_kategori_produk`, `nama_kategori`, `deskripsi`) VALUES
-(1, 'Alat Tulis', 'Pulpen, pensil, penghapus, tipe-x'),
-(2, 'Map & Kertas', 'Map plastik, map kertas, amplop');
+INSERT INTO `kategori_produk` (`id_kategori_produk`, `nama_kategori`, `deskripsi`, `status_aktif`) VALUES
+(1, 'Kertas & Map', 'Kertas HVS dan berbagai jenis map dokumen.', 1),
+(2, 'Alat Tulis', 'Pulpen, pensil, dan perlengkapan tulis harian.', 1),
+(3, 'Perlengkapan Kantor', 'Stapler, klip, dan perlengkapan meja kerja.', 1),
+(4, 'Bingkai Foto', 'Bingkai foto ukuran standar Indonesia (4R hingga 12R).', 1);
 
 -- --------------------------------------------------------
 
@@ -255,31 +256,30 @@ INSERT INTO `kategori_produk` (`id_kategori_produk`, `nama_kategori`, `deskripsi
 
 CREATE TABLE `layanan` (
   `id_layanan` int(11) NOT NULL,
-  `gambar_contoh` varchar(255) DEFAULT NULL,
-  `kode_layanan` varchar(30) NOT NULL,
-  `harga_dasar` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `nama_layanan` varchar(100) NOT NULL,
-  `satuan_hitung` varchar(20) NOT NULL,
   `id_kategori_layanan` int(11) NOT NULL,
+  `kode_layanan` varchar(30) NOT NULL,
+  `nama_layanan` varchar(120) NOT NULL,
+  `gambar_contoh` varchar(255) DEFAULT NULL,
+  `harga_dasar` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Referensi saja; harga aktual dihitung di PricingService.php',
+  `satuan_hitung` varchar(30) NOT NULL DEFAULT 'lembar',
   `deskripsi` text DEFAULT NULL,
-  `butuh_file` tinyint(1) NOT NULL DEFAULT 1,
+  `butuh_file` tinyint(1) NOT NULL DEFAULT 0,
   `butuh_dimensi` tinyint(1) NOT NULL DEFAULT 0,
   `estimasi_durasi_menit` int(11) NOT NULL DEFAULT 30,
   `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `layanan`
 --
 
-INSERT INTO `layanan` (`id_layanan`, `gambar_contoh`, `kode_layanan`, `harga_dasar`, `nama_layanan`, `satuan_hitung`, `id_kategori_layanan`, `deskripsi`, `butuh_file`, `butuh_dimensi`, `estimasi_durasi_menit`, `status_aktif`, `dibuat_pada`) VALUES
-(1, NULL, 'PRT-DOK', 500.00, 'Print Dokumen Biasa', 'lembar', 1, 'Cetak dokumen A4/F4 hitam putih atau warna', 1, 0, 15, 1, '2026-11-25 19:49:12'),
-(2, NULL, 'PRT-JLD', 5000.00, 'Print + Jilid', 'jilid', 1, 'Cetak dokumen lengkap dengan jilid lakban/spiral', 1, 0, 60, 1, '2026-11-25 19:49:12'),
-(3, NULL, 'PRT-UPL', 500.00, 'Upload Dokumen', 'lembar', 1, 'Pre-order cetak dokumen online', 1, 0, 30, 1, '2026-11-25 19:49:12'),
-(4, NULL, 'SPD-001', 25000.00, 'Cetak Spanduk', 'm2', 2, 'Cetak spanduk per meter persegi', 0, 1, 1440, 1, '2026-11-25 19:49:12'),
-(5, NULL, 'UND-001', 1500.00, 'Cetak Undangan', 'lembar', 3, 'Cetak undangan custom', 0, 0, 2880, 1, '2026-11-25 19:49:12'),
-(6, NULL, 'BNR-001', 55000.00, 'Cetak Banner', 'm2', 4, 'Cetak X-Banner / Roll-Banner', 0, 1, 1440, 1, '2026-11-25 19:49:12');
+INSERT INTO `layanan` (`id_layanan`, `id_kategori_layanan`, `kode_layanan`, `nama_layanan`, `gambar_contoh`, `harga_dasar`, `satuan_hitung`, `deskripsi`, `butuh_file`, `butuh_dimensi`, `estimasi_durasi_menit`, `status_aktif`, `dibuat_pada`) VALUES
+(1, 1, 'PRT-DOK', 'Print Dokumen Standar', NULL, 500.00, 'lembar', 'Cetak dokumen A5, A4, F4/Folio, hingga A3 (Hitam Putih & Full Color) beserta opsi jilid. Harga otomatis menyesuaikan ukuran kertas dan warna.', 1, 0, 15, 1, '2026-12-09 15:32:26'),
+(3, 2, 'SPD-001', 'Cetak Spanduk Flexi', NULL, 25000.00, 'm2', 'Cetak spanduk outdoor resolusi tinggi ukuran custom (cm), tersedia 8 template siap pakai dengan pilihan Flexi 280g, 340g, atau Korea 440g.', 0, 1, 60, 1, '2026-12-09 15:32:26'),
+(4, 3, 'UND-001', 'Cetak Undangan Acara', NULL, 2500.00, 'pcs', 'Cetak undangan pernikahan, khitanan, atau syukuran ukuran A6, A5, B5, A4. Minimal order 30 pcs (mulai Rp 2.500/pcs), tersedia 8 template siap pakai.', 0, 0, 480, 1, '2026-12-09 15:32:26'),
+(5, 4, 'BNR-001', 'Cetak X-Banner / Roll-Banner', NULL, 55000.00, 'set', 'Cetak banner berdiri ukuran standar Indonesia 60x160 cm, 80x180 cm, atau 85x200 cm, tersedia 8 template siap pakai.', 0, 1, 60, 1, '2026-12-09 15:32:26'),
+(7, 5, 'FTO-BKG', 'Cetak Foto + Bingkai', NULL, 26000.00, 'set', 'Paket cetak foto ukuran 2R hingga 20R langsung terpasang rapi dalam bingkai minimalis, kayu estetik, atau ukir klasik.', 1, 0, 40, 1, '2026-12-09 15:32:26');
 
 -- --------------------------------------------------------
 
@@ -288,6 +288,7 @@ INSERT INTO `layanan` (`id_layanan`, `gambar_contoh`, `kode_layanan`, `harga_das
 --
 
 CREATE TABLE `layanan_bahan` (
+  `id_layanan_bahan` int(11) NOT NULL,
   `id_layanan` int(11) NOT NULL,
   `id_bahan` int(11) NOT NULL,
   `jumlah_pemakaian` decimal(10,2) NOT NULL DEFAULT 1.00,
@@ -298,10 +299,13 @@ CREATE TABLE `layanan_bahan` (
 -- Dumping data for table `layanan_bahan`
 --
 
-INSERT INTO `layanan_bahan` (`id_layanan`, `id_bahan`, `jumlah_pemakaian`, `keterangan`) VALUES
-(1, 1, 0.00, '1 lembar per halaman'),
-(6, 3, 1.00, 'Bahan utama 1 m2/m2'),
-(6, 5, 0.02, 'Cetak 0.02 btl/m2');
+INSERT INTO `layanan_bahan` (`id_layanan_bahan`, `id_layanan`, `id_bahan`, `jumlah_pemakaian`, `keterangan`) VALUES
+(1, 1, 1, 1.00, 'Pemakaian kertas HVS A4 per lembar'),
+(2, 3, 3, 1.00, 'Pemakaian Flexi 280 gr per m2'),
+(3, 4, 4, 1.00, 'Pemakaian Art Carton per pcs undangan'),
+(4, 5, 5, 1.00, 'Pemakaian bahan banner per set'),
+(5, 7, 6, 1.00, 'Pemakaian kertas foto glossy paket bingkai'),
+(6, 7, 7, 1.00, 'Pemakaian 1 bingkai produksi per set');
 
 -- --------------------------------------------------------
 
@@ -311,27 +315,28 @@ INSERT INTO `layanan_bahan` (`id_layanan`, `id_bahan`, `jumlah_pemakaian`, `kete
 
 CREATE TABLE `mutasi_stok` (
   `id_mutasi` int(11) NOT NULL,
-  `id_admin` int(11) NOT NULL,
+  `id_admin` int(11) DEFAULT NULL,
   `id_pesanan` int(11) DEFAULT NULL,
-  `id_bahan` int(11) DEFAULT NULL,
-  `jumlah` int(11) NOT NULL,
-  `jenis_mutasi` enum('TAMBAH','KURANG','KOREKSI') NOT NULL,
   `id_pembelian` int(11) DEFAULT NULL,
-  `stok_sesudah` int(11) NOT NULL,
+  `id_bahan` int(11) DEFAULT NULL,
+  `id_produk` int(11) DEFAULT NULL,
+  `jumlah` int(11) NOT NULL DEFAULT 0,
+  `jenis_mutasi` enum('TAMBAH','KURANG','KOREKSI') NOT NULL DEFAULT 'KURANG',
+  `tujuan` enum('PRODUKSI','TERJUAL','RESTOK','KOREKSI') DEFAULT NULL,
+  `harga_jual_satuan` decimal(12,2) DEFAULT NULL,
+  `nama_pembeli` varchar(100) DEFAULT NULL,
+  `stok_sebelum` int(11) NOT NULL DEFAULT 0,
+  `stok_sesudah` int(11) NOT NULL DEFAULT 0,
   `waktu_mutasi` datetime NOT NULL DEFAULT current_timestamp(),
-  `keterangan` text DEFAULT NULL,
-  `stok_sebelum` int(11) NOT NULL,
-  `id_produk` int(11) DEFAULT NULL
+  `keterangan` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `mutasi_stok`
 --
 
-INSERT INTO `mutasi_stok` (`id_mutasi`, `id_admin`, `id_pesanan`, `id_bahan`, `jumlah`, `jenis_mutasi`, `id_pembelian`, `stok_sesudah`, `waktu_mutasi`, `keterangan`, `stok_sebelum`, `id_produk`) VALUES
-(1, 1, 1, 3, 3, 'KURANG', NULL, 12, '2026-11-25 14:45:00', 'PSN-2611-0042 - Cetak Spanduk', 15, NULL),
-(2, 2, NULL, 1, 20, 'TAMBAH', 1, 42, '2026-11-25 10:10:00', 'FKT-2511-007 - Pembelian Kertas HVS', 22, NULL),
-(3, 1, NULL, 5, 1, 'KOREKSI', NULL, 1, '2026-11-24 16:00:00', 'Stok opname bulanan', 2, NULL);
+INSERT INTO `mutasi_stok` (`id_mutasi`, `id_admin`, `id_pesanan`, `id_pembelian`, `id_bahan`, `id_produk`, `jumlah`, `jenis_mutasi`, `tujuan`, `harga_jual_satuan`, `nama_pembeli`, `stok_sebelum`, `stok_sesudah`, `waktu_mutasi`, `keterangan`) VALUES
+(1, NULL, 1, NULL, 1, NULL, 19, 'KURANG', 'PRODUKSI', NULL, NULL, 2500, 2481, '2026-12-09 15:36:00', 'PSN-2612-0001 - Pemakaian Kertas HVS A4 80 gr');
 
 -- --------------------------------------------------------
 
@@ -340,10 +345,18 @@ INSERT INTO `mutasi_stok` (`id_mutasi`, `id_admin`, `id_pesanan`, `id_bahan`, `j
 --
 
 CREATE TABLE `opsi_detail_pesanan` (
+  `id_opsi_detail` int(11) NOT NULL,
   `id_detail_pesanan` int(11) NOT NULL,
   `id_opsi` int(11) NOT NULL,
   `subtotal_opsi` decimal(12,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `opsi_detail_pesanan`
+--
+
+INSERT INTO `opsi_detail_pesanan` (`id_opsi_detail`, `id_detail_pesanan`, `id_opsi`, `subtotal_opsi`) VALUES
+(1, 1, 1, 3000.00);
 
 -- --------------------------------------------------------
 
@@ -353,26 +366,43 @@ CREATE TABLE `opsi_detail_pesanan` (
 
 CREATE TABLE `opsi_layanan` (
   `id_opsi` int(11) NOT NULL,
-  `nama_opsi` varchar(100) NOT NULL,
-  `grup_opsi` varchar(50) NOT NULL,
-  `tipe_harga` varchar(20) NOT NULL DEFAULT 'TETAP',
+  `id_layanan` int(11) NOT NULL,
+  `grup_opsi` varchar(80) NOT NULL,
+  `nama_opsi` varchar(120) NOT NULL,
+  `harga_tambahan` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Referensi saja; tarif aktual dihitung di PricingService.php',
+  `tipe_harga` enum('TETAP','PER_UNIT') NOT NULL DEFAULT 'TETAP',
   `wajib_dipilih` tinyint(1) NOT NULL DEFAULT 0,
-  `harga_tambahan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
-  `id_layanan` int(11) NOT NULL
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `opsi_layanan`
 --
 
-INSERT INTO `opsi_layanan` (`id_opsi`, `nama_opsi`, `grup_opsi`, `tipe_harga`, `wajib_dipilih`, `harga_tambahan`, `status_aktif`, `id_layanan`) VALUES
-(1, 'X-Banner', 'Rangka', 'TETAP', 1, 45000.00, 1, 6),
-(2, 'Roll-Banner', 'Rangka', 'TETAP', 1, 120000.00, 1, 6),
-(3, 'Flexi 340 gr', 'Bahan', 'PER_UNIT', 1, 5000.00, 1, 6),
-(4, 'Albatros', 'Bahan', 'PER_UNIT', 1, 15000.00, 1, 6),
-(5, 'Jilid Lakban', 'Jilid', 'TETAP', 0, 3000.00, 1, 2),
-(6, 'Jilid Spiral Kawat', 'Jilid', 'TETAP', 0, 10000.00, 1, 2);
+INSERT INTO `opsi_layanan` (`id_opsi`, `id_layanan`, `grup_opsi`, `nama_opsi`, `harga_tambahan`, `tipe_harga`, `wajib_dipilih`, `status_aktif`) VALUES
+(1, 1, 'Jilid', 'Jilid Lakban Biasa', 3000.00, 'TETAP', 0, 1),
+(2, 1, 'Jilid', 'Jilid Spiral Kawat / Plastik', 10000.00, 'TETAP', 0, 1),
+(3, 1, 'Jilid', 'Jilid Softcover Mika', 15000.00, 'TETAP', 0, 1),
+(4, 1, 'Jilid', 'Jilid Hardcover', 30000.00, 'TETAP', 0, 1),
+(7, 3, 'Bahan', 'Flexi 280 gr (Standar)', 0.00, 'PER_UNIT', 1, 1),
+(8, 3, 'Bahan', 'Flexi 340 gr (Tebal)', 5000.00, 'PER_UNIT', 1, 1),
+(9, 3, 'Bahan', 'Flexi Korea 440 gr (Premium)', 15000.00, 'PER_UNIT', 1, 1),
+(10, 3, 'Finishing', 'Mata Ayam (Lubang Pojok)', 0.00, 'TETAP', 0, 1),
+(11, 3, 'Finishing', 'Selongsong Kayu / Lipat Lem', 5000.00, 'TETAP', 0, 1),
+(12, 4, 'Tambahan', 'Plastik OPP Kemasan', 200.00, 'PER_UNIT', 0, 1),
+(13, 4, 'Tambahan', 'Label Nama Tamu', 300.00, 'PER_UNIT', 0, 1),
+(14, 4, 'Tambahan', 'Foil Emas / Emboss', 1000.00, 'PER_UNIT', 0, 1),
+(15, 5, 'Rangka', 'Rangka X-Banner', 45000.00, 'TETAP', 1, 1),
+(16, 5, 'Rangka', 'Rangka Roll-Banner Aluminium', 120000.00, 'TETAP', 1, 1),
+(17, 5, 'Rangka', 'Cetak Saja (Tanpa Rangka)', 0.00, 'TETAP', 1, 1),
+(18, 5, 'Bahan', 'Flexi 280 gr', 0.00, 'TETAP', 0, 1),
+(19, 5, 'Bahan', 'Albatros Laminating Doff', 20000.00, 'TETAP', 0, 1),
+(27, 7, 'Kertas Foto', 'Kertas Glossy Premium', 0.00, 'PER_UNIT', 1, 1),
+(28, 7, 'Kertas Foto', 'Kertas Silky / Doff', 1000.00, 'PER_UNIT', 1, 1),
+(29, 7, 'Model Bingkai', 'Bingkai Minimalis (Hitam / Putih)', 0.00, 'TETAP', 1, 1),
+(30, 7, 'Model Bingkai', 'Upgrade Bingkai Kayu Estetik', 10000.00, 'TETAP', 1, 1),
+(31, 7, 'Model Bingkai', 'Upgrade Bingkai Ukir Klasik / Gold', 15000.00, 'TETAP', 1, 1),
+(32, 7, 'Finishing', 'Laminating Foto Anti-Pudar', 2500.00, 'PER_UNIT', 0, 1);
 
 -- --------------------------------------------------------
 
@@ -387,6 +417,8 @@ CREATE TABLE `pelanggan` (
   `no_wa` varchar(20) DEFAULT NULL,
   `kata_sandi` varchar(255) NOT NULL,
   `foto_profile` varchar(255) DEFAULT NULL,
+  `alamat` text DEFAULT NULL,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
   `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -394,14 +426,10 @@ CREATE TABLE `pelanggan` (
 -- Dumping data for table `pelanggan`
 --
 
-INSERT INTO `pelanggan` (`id_pelanggan`, `nama_lengkap`, `email`, `no_wa`, `kata_sandi`, `foto_profile`, `dibuat_pada`) VALUES
-(1, 'Siti Aminah', 'siti.aminah@email.com', '0812-7777-7890', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(2, 'Budi Santoso', 'budi.s@email.com', '0813-8888-1122', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(3, 'CV Maju Jaya', 'majujaya@email.com', '0812-9999-3344', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(4, 'Rina Wulandari', 'rina.wulan@email.com', '0852-1111-2233', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(5, 'Andi Pratama', 'andi.p@email.com', '0821-4444-5566', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(6, 'Dewi Lestari', 'dewi.l@email.com', '0813-6666-7788', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12'),
-(7, 'Hendra', 'hendra@email.com', '0812-3333-4455', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, '2026-11-25 19:49:12');
+INSERT INTO `pelanggan` (`id_pelanggan`, `nama_lengkap`, `email`, `no_wa`, `kata_sandi`, `foto_profile`, `alamat`, `status_aktif`, `dibuat_pada`) VALUES
+(1, 'Anisa Putri', 'anisa@example.com', '081260001111', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, 'Jl. Dr. Mansyur No. 12, Medan', 1, '2026-12-09 22:32:26'),
+(2, 'Rizki Ramadhan', 'rizki@example.com', '081370002222', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, 'Jl. Setia Budi No. 45, Medan', 1, '2026-12-09 22:32:26'),
+(3, 'KOKO21', 'koko123@gmail.com', '08127339412', '$2y$10$P6XPs5imgFy3HEn0k6aiROxClOX32o/lMqx8MnpbZj7evXP7YaIPy', NULL, NULL, 1, '2026-12-09 22:35:53');
 
 -- --------------------------------------------------------
 
@@ -411,24 +439,23 @@ INSERT INTO `pelanggan` (`id_pelanggan`, `nama_lengkap`, `email`, `no_wa`, `kata
 
 CREATE TABLE `pemasok` (
   `id_pemasok` int(11) NOT NULL,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp(),
-  `nama_pemasok` varchar(100) NOT NULL,
+  `nama_pemasok` varchar(120) NOT NULL,
+  `jenis_pasokan` varchar(100) DEFAULT NULL,
   `kontak_pemasok` varchar(100) DEFAULT NULL,
+  `no_telp` varchar(25) DEFAULT NULL,
   `email` varchar(100) DEFAULT NULL,
-  `no_telp` varchar(20) DEFAULT NULL,
   `alamat` text DEFAULT NULL,
-  `jenis_pasokan` varchar(50) DEFAULT NULL,
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `pemasok`
 --
 
-INSERT INTO `pemasok` (`id_pemasok`, `dibuat_pada`, `nama_pemasok`, `kontak_pemasok`, `email`, `no_telp`, `alamat`, `jenis_pasokan`, `status_aktif`) VALUES
-(1, '2026-11-25 19:49:13', 'CV Sumber Kertas', 'Pak Hadi', 'sales@sumberkertas.id', '0812-5555-1111', 'Jl. Sutomo No. 45, Medan', 'Kertas', 1),
-(2, '2026-11-25 19:49:13', 'UD Flexi Jaya', 'Bu Lina', 'flexijaya@mail.id', '0813-5555-2222', 'Jl. Gatot Subroto No. 112, Medan', 'Spanduk & Flexi', 1),
-(3, '2026-11-25 19:49:13', 'Toko Tinta Prima', 'Pak Rudi', 'tintaprima@mail.id', '0812-5555-3333', 'Jl. Iskandar Muda No. 88, Medan', 'Tinta & ATK', 1);
+INSERT INTO `pemasok` (`id_pemasok`, `nama_pemasok`, `jenis_pasokan`, `kontak_pemasok`, `no_telp`, `email`, `alamat`, `status_aktif`, `dibuat_pada`) VALUES
+(1, 'CV Kertas Jaya Medan', 'Kertas HVS & Art Carton', 'Hendra', '08116001234', 'sales@kertasjaya.id', 'Jl. Gatot Subroto No. 88, Medan', 1, '2026-12-09 15:32:27'),
+(2, 'UD Frame & Foto Sentosa', 'Kertas Foto & Bingkai', 'Susi', '08126005678', 'order@framesentosa.id', 'Jl. Iskandar Muda No. 21, Medan', 1, '2026-12-09 15:32:27');
 
 -- --------------------------------------------------------
 
@@ -442,11 +469,11 @@ CREATE TABLE `pembayaran` (
   `order_id_gateway` varchar(100) DEFAULT NULL,
   `id_pesanan` int(11) NOT NULL,
   `nama_channel` varchar(50) DEFAULT NULL,
-  `metode_pembayaran` enum('QRIS','TRANSFER_BANK','TUNAI') NOT NULL DEFAULT 'QRIS',
-  `id_transaksi_gateway` int(11) DEFAULT NULL,
+  `metode_pembayaran` enum('QRIS','TRANSFER_BANK','TUNAI','EWALLET') NOT NULL DEFAULT 'QRIS',
+  `id_transaksi_gateway` varchar(100) DEFAULT NULL,
   `nomor_va` varchar(30) DEFAULT NULL,
-  `jumlah_tagihan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `jumlah_dibayar` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `jumlah_tagihan` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `jumlah_dibayar` decimal(14,2) NOT NULL DEFAULT 0.00,
   `status_pembayaran` enum('MENUNGGU_VERIFIKASI','TERKONFIRMASI','DIBATALKAN','KEDALUWARSA') NOT NULL DEFAULT 'MENUNGGU_VERIFIKASI',
   `token_pembayaran` text DEFAULT NULL,
   `url_pembayaran` text DEFAULT NULL,
@@ -454,17 +481,6 @@ CREATE TABLE `pembayaran` (
   `waktu_dibayar` datetime DEFAULT NULL,
   `waktu_dibuat` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `pembayaran`
---
-
-INSERT INTO `pembayaran` (`id_pembayaran`, `id_admin`, `order_id_gateway`, `id_pesanan`, `nama_channel`, `metode_pembayaran`, `id_transaksi_gateway`, `nomor_va`, `jumlah_tagihan`, `jumlah_dibayar`, `status_pembayaran`, `token_pembayaran`, `url_pembayaran`, `bukti_pembayaran`, `waktu_dibayar`, `waktu_dibuat`) VALUES
-(1, 1, 'ERK-8821', 1, 'Virtual Account BCA', 'TRANSFER_BANK', NULL, '8077 0812 3456', 98000.00, 98000.00, 'TERKONFIRMASI', NULL, NULL, NULL, '2026-11-25 14:32:00', '2026-11-25 19:49:13'),
-(2, 2, 'ERK-8820', 2, 'QRIS', 'QRIS', NULL, NULL, 45000.00, 45000.00, 'TERKONFIRMASI', NULL, NULL, NULL, '2026-11-25 13:10:00', '2026-11-25 19:49:13'),
-(3, 2, 'ERK-8819', 3, 'Virtual Account BRI', 'TRANSFER_BANK', NULL, '8830 0812 9981', 245000.00, 245000.00, 'TERKONFIRMASI', NULL, NULL, NULL, '2026-11-25 11:48:00', '2026-11-25 19:49:13'),
-(4, 1, 'ERK-8815', 5, 'Virtual Account Mandiri', 'TRANSFER_BANK', NULL, '8908 1234 5566', 420000.00, 420000.00, 'TERKONFIRMASI', NULL, NULL, NULL, '2026-11-25 14:07:41', '2026-11-25 19:49:13'),
-(5, NULL, 'ERK-8809', 7, 'E-Wallet GoPay', 'QRIS', NULL, NULL, 189000.00, 0.00, 'KEDALUWARSA', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13');
 
 -- --------------------------------------------------------
 
@@ -474,24 +490,34 @@ INSERT INTO `pembayaran` (`id_pembayaran`, `id_admin`, `order_id_gateway`, `id_p
 
 CREATE TABLE `pembelian` (
   `id_pembelian` int(11) NOT NULL,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp(),
   `id_pemasok` int(11) NOT NULL,
   `id_admin` int(11) NOT NULL,
-  `tanggal_pembelian` date NOT NULL,
   `nomor_faktur` varchar(50) NOT NULL,
-  `total_pembelian` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `tanggal_pembelian` date NOT NULL,
+  `total_pembelian` decimal(14,2) NOT NULL DEFAULT 0.00,
   `status_pembayaran` enum('LUNAS','BELUM_LUNAS') NOT NULL DEFAULT 'LUNAS',
-  `catatan` text DEFAULT NULL
+  `catatan` text DEFAULT NULL,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `pengaturan`
+--
+
+CREATE TABLE `pengaturan` (
+  `kunci` varchar(100) NOT NULL,
+  `nilai` varchar(255) NOT NULL,
+  `keterangan` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
--- Dumping data for table `pembelian`
+-- Dumping data for table `pengaturan`
 --
 
-INSERT INTO `pembelian` (`id_pembelian`, `dibuat_pada`, `id_pemasok`, `id_admin`, `tanggal_pembelian`, `nomor_faktur`, `total_pembelian`, `status_pembayaran`, `catatan`) VALUES
-(1, '2026-11-25 19:49:13', 1, 2, '2026-11-25', 'FKT-2511-007', 1560000.00, 'LUNAS', 'Restok kertas HVS, Art Carton, dan pulpen'),
-(2, '2026-11-25 19:49:13', 2, 1, '2026-11-22', 'FKT-2511-006', 870000.00, 'BELUM_LUNAS', 'Bahan Flexi spanduk'),
-(3, '2026-11-25 19:49:13', 3, 2, '2026-11-18', 'FKT-2511-005', 1020000.00, 'LUNAS', 'Tinta printer CMYK');
+INSERT INTO `pengaturan` (`kunci`, `nilai`, `keterangan`) VALUES
+('batas_antrean_besar_menit', '240', 'Batas durasi pengerjaan (menit) untuk masuk jalur Antrean Besar (default 4 jam / 240 menit)');
 
 -- --------------------------------------------------------
 
@@ -502,42 +528,36 @@ INSERT INTO `pembelian` (`id_pembelian`, `dibuat_pada`, `id_pemasok`, `id_admin`
 CREATE TABLE `pesanan` (
   `id_pesanan` int(11) NOT NULL,
   `kode_pesanan` varchar(30) NOT NULL,
-  `diskon` decimal(12,2) NOT NULL DEFAULT 0.00,
   `id_pelanggan` int(11) DEFAULT NULL,
-  `nama_pesanan` varchar(100) NOT NULL,
-  `tipe_pesanan` enum('ONLINE','WALKIN') NOT NULL DEFAULT 'ONLINE',
-  `no_kontak` varchar(20) DEFAULT NULL,
-  `status_pesanan` enum('MENUNGGU_KONFIRMASI','DIPROSES_DICETAK','PERLU_REVISI','SIAP_DIAMBIL','SELESAI','DIBATALKAN') NOT NULL DEFAULT 'MENUNGGU_KONFIRMASI',
-  `status_pembayaran` enum('BELUM_BAYAR','MENUNGGU_VERIFIKASI','LUNAS','REFUND','DIBATALKAN') NOT NULL DEFAULT 'BELUM_BAYAR',
   `id_admin` int(11) DEFAULT NULL,
   `id_promo` int(11) DEFAULT NULL,
-  `subtotal_layanan` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `subtotal_produk` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `total_bayar` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `alasan_batal` text DEFAULT NULL,
+  `nama_pesanan` varchar(150) NOT NULL,
+  `nama_pembeli` varchar(100) DEFAULT NULL,
+  `tipe_pesanan` enum('ONLINE','WALKIN') NOT NULL DEFAULT 'ONLINE',
+  `no_kontak` varchar(25) DEFAULT NULL,
+  `status_pesanan` enum('MENUNGGU_KONFIRMASI','DIPROSES_DICETAK','PERLU_REVISI','SIAP_DIAMBIL','SELESAI','DIBATALKAN') NOT NULL DEFAULT 'MENUNGGU_KONFIRMASI',
+  `status_pembayaran` enum('BELUM_BAYAR','MENUNGGU_VERIFIKASI','LUNAS','DIBATALKAN') NOT NULL DEFAULT 'BELUM_BAYAR',
+  `subtotal_layanan` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `subtotal_produk` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `diskon` decimal(14,2) NOT NULL DEFAULT 0.00,
   `biaya_gateway` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `total_bayar` decimal(14,2) NOT NULL DEFAULT 0.00,
   `catatan_pelanggan` text DEFAULT NULL,
+  `alasan_batal` text DEFAULT NULL,
   `waktu_pesan` datetime NOT NULL DEFAULT current_timestamp(),
   `estimasi_selesai` datetime DEFAULT NULL,
   `waktu_siap` datetime DEFAULT NULL,
   `waktu_diambil` datetime DEFAULT NULL,
   `nama_pengambil` varchar(100) DEFAULT NULL,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `pesanan`
 --
 
-INSERT INTO `pesanan` (`id_pesanan`, `kode_pesanan`, `diskon`, `id_pelanggan`, `nama_pesanan`, `tipe_pesanan`, `no_kontak`, `status_pesanan`, `status_pembayaran`, `id_admin`, `id_promo`, `subtotal_layanan`, `subtotal_produk`, `total_bayar`, `alasan_batal`, `biaya_gateway`, `catatan_pelanggan`, `waktu_pesan`, `estimasi_selesai`, `waktu_siap`, `waktu_diambil`, `nama_pengambil`, `dibuat_pada`) VALUES
-(1, 'PSN-2611-0042', 0.00, 1, 'Cetak Spanduk Grand Opening', 'ONLINE', '0812-7777-7890', 'DIPROSES_DICETAK', 'LUNAS', 1, NULL, 98000.00, 0.00, 98000.00, NULL, 0.00, NULL, '2026-11-25 14:20:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(2, 'PSN-2611-0041', 0.00, 2, 'Print Dokumen Skripsi Bab 1-3', 'ONLINE', '0813-8888-1122', 'SIAP_DIAMBIL', 'LUNAS', 2, NULL, 45000.00, 0.00, 45000.00, NULL, 0.00, NULL, '2026-11-25 13:05:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(3, 'PSN-2611-0040', 0.00, 3, 'Cetak Banner Event Kampus', 'ONLINE', '0812-9999-3344', 'DIPROSES_DICETAK', 'LUNAS', 2, NULL, 245000.00, 0.00, 245000.00, NULL, 0.00, NULL, '2026-11-25 11:40:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(4, 'PSN-2611-0039', 0.00, 1, 'Print Dokumen Laporan Praktikum', 'WALKIN', '0812-7777-7890', 'SIAP_DIAMBIL', 'LUNAS', 2, NULL, 87000.00, 0.00, 87000.00, NULL, 0.00, NULL, '2026-11-24 09:05:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(5, 'PSN-2611-0038', 0.00, 4, 'Cetak Undangan Pernikahan', 'ONLINE', '0852-1111-2233', 'MENUNGGU_KONFIRMASI', 'LUNAS', NULL, NULL, 420000.00, 0.00, 420000.00, NULL, 0.00, NULL, '2026-11-24 08:30:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(6, 'PSN-2611-0037', 0.00, 5, 'Cetak Spanduk Wisuda', 'ONLINE', '0821-4444-5566', 'SELESAI', 'LUNAS', 1, NULL, 150000.00, 0.00, 150000.00, NULL, 0.00, NULL, '2026-11-23 15:10:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(7, 'PSN-2611-0036', 0.00, 6, 'Cetak Undangan Khitanan', 'ONLINE', '0813-6666-7788', 'DIBATALKAN', 'REFUND', 1, NULL, 189000.00, 0.00, 189000.00, NULL, 0.00, NULL, '2026-11-23 10:22:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13'),
-(8, 'PSN-2611-0035', 0.00, 7, 'Print Dokumen Makalah', 'WALKIN', '0812-3333-4455', 'SELESAI', 'LUNAS', 2, NULL, 22500.00, 0.00, 22500.00, NULL, 0.00, NULL, '2026-11-22 16:45:00', NULL, NULL, NULL, NULL, '2026-11-25 19:49:13');
+INSERT INTO `pesanan` (`id_pesanan`, `kode_pesanan`, `id_pelanggan`, `id_admin`, `id_promo`, `nama_pesanan`, `nama_pembeli`, `tipe_pesanan`, `no_kontak`, `status_pesanan`, `status_pembayaran`, `subtotal_layanan`, `subtotal_produk`, `diskon`, `biaya_gateway`, `total_bayar`, `catatan_pelanggan`, `alasan_batal`, `waktu_pesan`, `estimasi_selesai`, `waktu_siap`, `waktu_diambil`, `nama_pengambil`, `dibuat_pada`) VALUES
+(1, 'PSN-2612-0001', 3, NULL, NULL, 'Print Dokumen Standar', 'KOKO21', 'ONLINE', '08127339412', 'SIAP_DIAMBIL', 'BELUM_BAYAR', 12500.00, 0.00, 0.00, 0.00, 12500.00, NULL, NULL, '2026-12-09 15:36:00', '2026-12-09 15:51:01', '2026-12-09 15:39:29', NULL, 'KOKO21', '2026-12-09 15:36:00');
 
 -- --------------------------------------------------------
 
@@ -547,28 +567,35 @@ INSERT INTO `pesanan` (`id_pesanan`, `kode_pesanan`, `diskon`, `id_pelanggan`, `
 
 CREATE TABLE `produk` (
   `id_produk` int(11) NOT NULL,
-  `stok_minimum` int(11) NOT NULL DEFAULT 5,
-  `sku` varchar(40) NOT NULL,
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
-  `nama_produk` varchar(100) NOT NULL,
-  `gambar` varchar(255) DEFAULT NULL,
   `id_kategori_produk` int(11) NOT NULL,
-  `satuan` varchar(20) NOT NULL,
-  `merek` varchar(50) DEFAULT NULL,
+  `sku` varchar(40) NOT NULL,
+  `nama_produk` varchar(120) NOT NULL,
+  `merek` varchar(60) DEFAULT NULL,
+  `satuan` varchar(30) NOT NULL DEFAULT 'pcs',
   `deskripsi` text DEFAULT NULL,
+  `gambar` varchar(255) DEFAULT NULL,
   `harga_beli` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `harga_jual` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `harga_jual` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Referensi saja; harga aktual dikelola di PricingService.php',
   `stok` int(11) NOT NULL DEFAULT 0,
-  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
+  `stok_minimum` int(11) NOT NULL DEFAULT 5,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `produk`
 --
 
-INSERT INTO `produk` (`id_produk`, `stok_minimum`, `sku`, `status_aktif`, `nama_produk`, `gambar`, `id_kategori_produk`, `satuan`, `merek`, `deskripsi`, `harga_beli`, `harga_jual`, `stok`, `dibuat_pada`) VALUES
-(1, 5, 'ATK-001', 1, 'Pulpen Standard AE7', NULL, 1, 'lusin', 'Standard', NULL, 40000.00, 48000.00, 15, '2026-11-25 19:49:12'),
-(2, 10, 'ATK-002', 1, 'Map Plastik Kancing', NULL, 2, 'pcs', 'Bambi', NULL, 2500.00, 4000.00, 40, '2026-11-25 19:49:12');
+INSERT INTO `produk` (`id_produk`, `id_kategori_produk`, `sku`, `nama_produk`, `merek`, `satuan`, `deskripsi`, `gambar`, `harga_beli`, `harga_jual`, `stok`, `stok_minimum`, `status_aktif`, `dibuat_pada`) VALUES
+(1, 1, 'ATK-001', 'Kertas HVS A4 80gr (1 Rim)', 'Sinar Dunia', 'rim', 'Isi 500 lembar ukuran A4 standar.', NULL, 38000.00, 48000.00, 40, 5, 1, '2026-12-09 15:32:27'),
+(2, 2, 'ATK-002', 'Pulpen Gel Hitam 0.5mm', 'Joyko', 'pcs', 'Tinta hitam halus cepat kering.', NULL, 2500.00, 4000.00, 120, 15, 1, '2026-12-09 15:32:27'),
+(3, 1, 'ATK-003', 'Map Kertas Snelhecter (1 Pak)', 'Bambi', 'pak', 'Isi 50 lembar map dokumen.', NULL, 50000.00, 65000.00, 25, 5, 1, '2026-12-09 15:32:27'),
+(4, 3, 'ATK-004', 'Stapler Kecil HD-10 + Isi', 'Kangaro', 'set', 'Stapler praktis untuk dokumen kantor.', NULL, 10000.00, 15000.00, 35, 5, 1, '2026-12-09 15:32:27'),
+(5, 4, 'BKG-4R', 'Bingkai Foto Minimalis 4R (10x15 cm)', 'Erika Frame', 'pcs', 'Bingkai minimalis hitam/putih ukuran 4R.', NULL, 13000.00, 22000.00, 30, 5, 1, '2026-12-09 15:32:27'),
+(6, 4, 'BKG-5R', 'Bingkai Foto Minimalis 5R (13x18 cm)', 'Erika Frame', 'pcs', 'Bingkai minimalis hitam/putih ukuran 5R.', NULL, 17000.00, 28000.00, 25, 5, 1, '2026-12-09 15:32:27'),
+(7, 4, 'BKG-8R', 'Bingkai Foto Minimalis 8R (20x25 cm)', 'Erika Frame', 'pcs', 'Bingkai minimalis elegan ukuran 8R.', NULL, 28000.00, 45000.00, 20, 4, 1, '2026-12-09 15:32:27'),
+(8, 4, 'BKG-10R', 'Bingkai Foto Minimalis 10R (25x30 cm)', 'Erika Frame', 'pcs', 'Bingkai dinding & meja ukuran 10R.', NULL, 38000.00, 60000.00, 18, 4, 1, '2026-12-09 15:32:27'),
+(9, 4, 'BKG-12R', 'Bingkai Foto Minimalis 12R (30x40 cm)', 'Erika Frame', 'pcs', 'Bingkai besar untuk foto wisuda/keluarga.', NULL, 58000.00, 90000.00, 12, 3, 1, '2026-12-09 15:32:27');
 
 -- --------------------------------------------------------
 
@@ -578,29 +605,93 @@ INSERT INTO `produk` (`id_produk`, `stok_minimum`, `sku`, `status_aktif`, `nama_
 
 CREATE TABLE `promo` (
   `id_promo` int(11) NOT NULL,
-  `berlaku_dari` datetime NOT NULL,
-  `kode_promo` varchar(30) NOT NULL,
-  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
-  `nama_promo` varchar(100) NOT NULL,
-  `berlaku_sampai` datetime NOT NULL,
+  `kode_promo` varchar(40) NOT NULL,
+  `nama_promo` varchar(120) NOT NULL,
   `id_kategori_layanan` int(11) DEFAULT NULL,
-  `maks_diskon` decimal(12,2) DEFAULT NULL,
-  `nilai_diskon` decimal(12,2) NOT NULL DEFAULT 0.00,
   `jenis_diskon` enum('PERSEN','NOMINAL') NOT NULL DEFAULT 'PERSEN',
+  `nilai_diskon` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `maks_diskon` decimal(12,2) DEFAULT NULL,
   `minimal_belanja` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `berlaku_dari` datetime NOT NULL,
+  `berlaku_sampai` datetime NOT NULL,
   `kuota` int(11) NOT NULL DEFAULT 100,
-  `jumlah_terpakai` int(11) NOT NULL DEFAULT 0
+  `jumlah_terpakai` int(11) NOT NULL DEFAULT 0,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `promo`
 --
 
-INSERT INTO `promo` (`id_promo`, `berlaku_dari`, `kode_promo`, `status_aktif`, `nama_promo`, `berlaku_sampai`, `id_kategori_layanan`, `maks_diskon`, `nilai_diskon`, `jenis_diskon`, `minimal_belanja`, `kuota`, `jumlah_terpakai`) VALUES
-(1, '2026-11-01 00:00:00', 'UNDANG10', 1, 'Diskon Undangan 10%', '2026-12-31 23:59:59', 3, 50000.00, 10.00, 'PERSEN', 150000.00, 100, 58),
-(2, '2026-11-01 00:00:00', 'CETAK15', 1, 'Potongan Spanduk & Banner', '2026-12-31 23:59:59', 2, 15000.00, 15000.00, 'NOMINAL', 100000.00, 100, 20),
-(3, '2026-11-01 00:00:00', 'JILID5', 1, 'Diskon Jilid Mahasiswa', '2026-11-30 23:59:59', 1, 10000.00, 5.00, 'PERSEN', 20000.00, 100, 90),
-(4, '2026-08-01 00:00:00', 'MERDEKA', 0, 'Promo 17 Agustus', '2026-08-20 23:59:59', NULL, 50000.00, 15.00, 'PERSEN', 50000.00, 100, 100);
+INSERT INTO `promo` (`id_promo`, `kode_promo`, `nama_promo`, `id_kategori_layanan`, `jenis_diskon`, `nilai_diskon`, `maks_diskon`, `minimal_belanja`, `berlaku_dari`, `berlaku_sampai`, `kuota`, `jumlah_terpakai`, `status_aktif`) VALUES
+(1, 'ERIKA10', 'Diskon Pelanggan Baru 10%', NULL, 'PERSEN', 10.00, 25000.00, 30000.00, '2026-01-01 00:00:00', '2027-12-31 23:59:59', 500, 0, 1),
+(2, 'FOTOBINGKAI', 'Potongan Rp 5.000 Foto+Bingkai', 5, 'NOMINAL', 5000.00, NULL, 40000.00, '2026-01-01 00:00:00', '2027-12-31 23:59:59', 200, 0, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `revisi_komplain`
+--
+
+CREATE TABLE `revisi_komplain` (
+  `id_revisi_komplain` int(11) NOT NULL,
+  `id_pesanan` int(11) NOT NULL,
+  `id_pelanggan` int(11) NOT NULL,
+  `jenis` enum('REVISI','KOMPLAIN') NOT NULL DEFAULT 'KOMPLAIN',
+  `pesan` text NOT NULL,
+  `status` enum('DIAJUKAN','DIPROSES','SELESAI') NOT NULL DEFAULT 'DIAJUKAN',
+  `balasan_admin` text DEFAULT NULL,
+  `dibuat_pada` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `template_desain`
+--
+
+CREATE TABLE `template_desain` (
+  `id_template` int(11) NOT NULL,
+  `kode_template` varchar(30) NOT NULL,
+  `nama_template` varchar(120) NOT NULL,
+  `id_kategori_layanan` int(11) NOT NULL,
+  `id_layanan` int(11) DEFAULT NULL,
+  `deskripsi` text DEFAULT NULL,
+  `file_gambar` varchar(255) NOT NULL,
+  `status_aktif` tinyint(1) NOT NULL DEFAULT 1,
+  `id_admin` int(11) DEFAULT NULL,
+  `dibuat_pada` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `template_desain`
+--
+
+INSERT INTO `template_desain` (`id_template`, `kode_template`, `nama_template`, `id_kategori_layanan`, `id_layanan`, `deskripsi`, `file_gambar`, `status_aktif`, `id_admin`, `dibuat_pada`) VALUES
+(1, 'TPL-SPD-01', 'Spanduk Grand Opening Toko', 2, 3, 'Desain spanduk pembukaan toko baru bernuansa biru elegan dengan aksen kuning mencolok.', 'uploads/template/tpl_spd_01.png', 1, 1, '2026-12-09 22:32:27'),
+(2, 'TPL-SPD-02', 'Spanduk Promo Diskon Besar', 2, 3, 'Template promo merah-kuning kontras tinggi untuk menarik perhatian pembeli dari jauh.', 'uploads/template/tpl_spd_02.png', 1, 1, '2026-12-09 22:32:27'),
+(3, 'TPL-SPD-03', 'Spanduk Warung Kuliner & Cafe', 2, 3, 'Cocok untuk usaha kuliner, rumah makan, warung kopi, dan angkringan modern.', 'uploads/template/tpl_spd_03.png', 1, 1, '2026-12-09 22:32:27'),
+(4, 'TPL-SPD-04', 'Spanduk Ucapan Selamat & Sukses', 2, 3, 'Desain formal hijau-emas untuk ucapan pelantikan, wisuda, atau peresmian instansi.', 'uploads/template/tpl_spd_04.png', 1, 1, '2026-12-09 22:32:27'),
+(5, 'TPL-SPD-05', 'Spanduk Event Seminar & Workshop', 2, 3, 'Layout modern untuk acara seminar kampus, pelatihan kerja, dan workshop kreatif.', 'uploads/template/tpl_spd_05.png', 1, 1, '2026-12-09 22:32:27'),
+(6, 'TPL-SPD-06', 'Spanduk Penerimaan Siswa Baru PPDB', 2, 3, 'Template resmi pendaftaran sekolah PAUD, SD, SMP, SMA/SMK, dan pesantren.', 'uploads/template/tpl_spd_06.png', 1, 1, '2026-12-09 22:32:27'),
+(7, 'TPL-SPD-07', 'Spanduk Pengajian & Hari Besar Islam', 2, 3, 'Nuansa hijau islami untuk tabligh akbar, Maulid Nabi, Isra Miraj, dan Ramadhan.', 'uploads/template/tpl_spd_07.png', 1, 1, '2026-12-09 22:32:27'),
+(8, 'TPL-SPD-08', 'Spanduk Dirgahayu RI / Kemerdekaan', 2, 3, 'Desain merah-putih penuh semangat untuk perayaan HUT RI dan lomba 17 Agustus.', 'uploads/template/tpl_spd_08.png', 1, 1, '2026-12-09 22:32:27'),
+(9, 'TPL-UND-01', 'Undangan Nikah Floral Pastel', 3, 4, 'Nuansa pink pastel romantis dengan bingkai floral lembut untuk resepsi pernikahan.', 'uploads/template/tpl_und_01.png', 1, 1, '2026-12-09 22:32:27'),
+(10, 'TPL-UND-02', 'Undangan Nikah Rustic Kraft', 3, 4, 'Gaya vintage rustic cokelat hangat, cocok untuk tema pernikahan outdoor & intimate.', 'uploads/template/tpl_und_02.png', 1, 1, '2026-12-09 22:32:27'),
+(11, 'TPL-UND-03', 'Undangan Nikah Gold Luxury', 3, 4, 'Desain navy gelap berpadu bingkai emas mewah untuk kesan elegan dan eksklusif.', 'uploads/template/tpl_und_03.png', 1, 1, '2026-12-09 22:32:27'),
+(12, 'TPL-UND-04', 'Undangan Nikah Adat Jawa Klasik', 3, 4, 'Nuansa cokelat keemasan klasik untuk pernikahan adat Jawa, Sunda, maupun Nusantara.', 'uploads/template/tpl_und_04.png', 1, 1, '2026-12-09 22:32:27'),
+(13, 'TPL-UND-05', 'Undangan Nikah Minimalis Modern', 3, 4, 'Tipografi bersih dan tata letak simpel ala undangan modern kekinian.', 'uploads/template/tpl_und_05.png', 1, 1, '2026-12-09 22:32:27'),
+(14, 'TPL-UND-06', 'Undangan Nikah Islami Kaligrafi', 3, 4, 'Nuansa hijau emerald meneduhkan dengan gaya walimatul ursy yang santun dan rapi.', 'uploads/template/tpl_und_06.png', 1, 1, '2026-12-09 22:32:27'),
+(15, 'TPL-UND-07', 'Undangan Walimatul Khitan Ceria', 3, 4, 'Desain biru cerah dan rapi khusus untuk acara syukuran khitanan anak.', 'uploads/template/tpl_und_07.png', 1, 1, '2026-12-09 22:32:27'),
+(16, 'TPL-UND-08', 'Undangan Aqiqah & Tasyakuran', 3, 4, 'Tema hangat dan manis untuk acara aqiqah bayi, syukuran rumah baru, atau selamatan.', 'uploads/template/tpl_und_08.png', 1, 1, '2026-12-09 22:32:27'),
+(17, 'TPL-BNR-01', 'X-Banner Promo Produk UMKM', 4, 5, 'Template berdiri untuk promosi produk lokal, bazar UMKM, dan stand penjualan.', 'uploads/template/tpl_bnr_01.png', 1, 1, '2026-12-09 22:32:27'),
+(18, 'TPL-BNR-02', 'X-Banner Menu Minuman & Kopi', 4, 5, 'Desain hangat bernuansa kedai kopi untuk daftar menu minuman dan best seller.', 'uploads/template/tpl_bnr_02.png', 1, 1, '2026-12-09 22:32:27'),
+(19, 'TPL-BNR-03', 'Roll-Banner Profil Perusahaan', 4, 5, 'Tampilan korporat biru profesional untuk lobi kantor, pameran bisnis, dan presentasi.', 'uploads/template/tpl_bnr_03.png', 1, 1, '2026-12-09 22:32:27'),
+(20, 'TPL-BNR-04', 'X-Banner Salon & Klinik Kecantikan', 4, 5, 'Desain elegan magenta-pastel untuk promo perawatan wajah, salon, dan skincare.', 'uploads/template/tpl_bnr_04.png', 1, 1, '2026-12-09 22:32:27'),
+(21, 'TPL-BNR-05', 'Roll-Banner Seminar & Pameran', 4, 5, 'Cocok untuk penunjuk arah, jadwal acara, dan branding panggung seminar atau expo.', 'uploads/template/tpl_bnr_05.png', 1, 1, '2026-12-09 22:32:27'),
+(22, 'TPL-BNR-06', 'X-Banner Bimbingan Belajar & Kursus', 4, 5, 'Nuansa edukatif hijau-putih untuk promosi bimbel, les bahasa, dan kursus komputer.', 'uploads/template/tpl_bnr_06.png', 1, 1, '2026-12-09 22:32:27'),
+(23, 'TPL-BNR-07', 'X-Banner Laundry & Jasa Harian', 4, 5, 'Desain segar biru toska untuk daftar harga kiloan laundry express dan jasa harian.', 'uploads/template/tpl_bnr_07.png', 1, 1, '2026-12-09 22:32:27'),
+(24, 'TPL-BNR-08', 'Roll-Banner Properti & Perumahan', 4, 5, 'Layout mewah abu-emas untuk promosi rumah subsidi, cluster perumahan, dan ruko.', 'uploads/template/tpl_bnr_08.png', 1, 1, '2026-12-09 22:32:27');
 
 --
 -- Indexes for dumped tables
@@ -611,31 +702,32 @@ INSERT INTO `promo` (`id_promo`, `berlaku_dari`, `kode_promo`, `status_aktif`, `
 --
 ALTER TABLE `admin`
   ADD PRIMARY KEY (`id_admin`),
-  ADD UNIQUE KEY `uk_admin_username` (`username`),
-  ADD UNIQUE KEY `uk_admin_email` (`email`);
+  ADD UNIQUE KEY `uq_admin_username` (`username`),
+  ADD UNIQUE KEY `uq_admin_email` (`email`);
 
 --
 -- Indexes for table `antrean`
 --
 ALTER TABLE `antrean`
   ADD PRIMARY KEY (`id_antrean`),
-  ADD KEY `fk_antrean_pesanan` (`id_pesanan`);
+  ADD KEY `fk_antrean_pesanan` (`id_pesanan`),
+  ADD KEY `idx_antrean_jalur` (`jenis_antrean`,`status_antrean`);
 
 --
 -- Indexes for table `bahan_baku`
 --
 ALTER TABLE `bahan_baku`
   ADD PRIMARY KEY (`id_bahan`),
-  ADD UNIQUE KEY `uk_bahan_kode` (`kode_bahan`);
+  ADD UNIQUE KEY `uq_kode_bahan` (`kode_bahan`);
 
 --
 -- Indexes for table `detail_pembelian`
 --
 ALTER TABLE `detail_pembelian`
   ADD PRIMARY KEY (`id_detail_pembelian`),
-  ADD KEY `fk_dpembelian_pembelian` (`id_pembelian`),
-  ADD KEY `fk_dpembelian_produk` (`id_produk`),
-  ADD KEY `fk_dpembelian_bahan` (`id_bahan`);
+  ADD KEY `fk_dpb_pembelian` (`id_pembelian`),
+  ADD KEY `fk_dpb_bahan` (`id_bahan`),
+  ADD KEY `fk_dpb_produk` (`id_produk`);
 
 --
 -- Indexes for table `detail_pesanan_layanan`
@@ -658,14 +750,14 @@ ALTER TABLE `detail_pesanan_produk`
 --
 ALTER TABLE `file_pesanan`
   ADD PRIMARY KEY (`id_file`),
-  ADD KEY `fk_file_detail_layanan` (`id_detail_layanan`);
+  ADD KEY `fk_file_detail` (`id_detail_layanan`);
 
 --
 -- Indexes for table `kategori_layanan`
 --
 ALTER TABLE `kategori_layanan`
   ADD PRIMARY KEY (`id_kategori_layanan`),
-  ADD UNIQUE KEY `uk_kategori_layanan_slug` (`slug`);
+  ADD UNIQUE KEY `uq_kat_layanan_slug` (`slug`);
 
 --
 -- Indexes for table `kategori_produk`
@@ -678,14 +770,15 @@ ALTER TABLE `kategori_produk`
 --
 ALTER TABLE `layanan`
   ADD PRIMARY KEY (`id_layanan`),
-  ADD UNIQUE KEY `uk_layanan_kode` (`kode_layanan`),
+  ADD UNIQUE KEY `uq_kode_layanan` (`kode_layanan`),
   ADD KEY `fk_layanan_kategori` (`id_kategori_layanan`);
 
 --
 -- Indexes for table `layanan_bahan`
 --
 ALTER TABLE `layanan_bahan`
-  ADD PRIMARY KEY (`id_layanan`,`id_bahan`),
+  ADD PRIMARY KEY (`id_layanan_bahan`),
+  ADD KEY `fk_lb_layanan` (`id_layanan`),
   ADD KEY `fk_lb_bahan` (`id_bahan`);
 
 --
@@ -693,17 +786,18 @@ ALTER TABLE `layanan_bahan`
 --
 ALTER TABLE `mutasi_stok`
   ADD PRIMARY KEY (`id_mutasi`),
-  ADD KEY `fk_mutasi_admin` (`id_admin`),
-  ADD KEY `fk_mutasi_pesanan` (`id_pesanan`),
-  ADD KEY `fk_mutasi_bahan` (`id_bahan`),
-  ADD KEY `fk_mutasi_pembelian` (`id_pembelian`),
-  ADD KEY `fk_mutasi_produk` (`id_produk`);
+  ADD KEY `fk_ms_admin` (`id_admin`),
+  ADD KEY `fk_ms_pesanan` (`id_pesanan`),
+  ADD KEY `fk_ms_pembelian` (`id_pembelian`),
+  ADD KEY `fk_ms_bahan` (`id_bahan`),
+  ADD KEY `fk_ms_produk` (`id_produk`);
 
 --
 -- Indexes for table `opsi_detail_pesanan`
 --
 ALTER TABLE `opsi_detail_pesanan`
-  ADD PRIMARY KEY (`id_detail_pesanan`,`id_opsi`),
+  ADD PRIMARY KEY (`id_opsi_detail`),
+  ADD KEY `fk_odp_detail` (`id_detail_pesanan`),
   ADD KEY `fk_odp_opsi` (`id_opsi`);
 
 --
@@ -718,8 +812,8 @@ ALTER TABLE `opsi_layanan`
 --
 ALTER TABLE `pelanggan`
   ADD PRIMARY KEY (`id_pelanggan`),
-  ADD UNIQUE KEY `uk_pelanggan_email` (`email`),
-  ADD UNIQUE KEY `uk_pelanggan_nowa` (`no_wa`);
+  ADD UNIQUE KEY `uq_pelanggan_email` (`email`),
+  ADD KEY `idx_pelanggan_wa` (`no_wa`);
 
 --
 -- Indexes for table `pemasok`
@@ -732,24 +826,29 @@ ALTER TABLE `pemasok`
 --
 ALTER TABLE `pembayaran`
   ADD PRIMARY KEY (`id_pembayaran`),
-  ADD KEY `fk_pembayaran_pesanan` (`id_pesanan`),
-  ADD KEY `fk_pembayaran_admin` (`id_admin`);
+  ADD KEY `fk_pay_pesanan` (`id_pesanan`),
+  ADD KEY `fk_pay_admin` (`id_admin`);
 
 --
 -- Indexes for table `pembelian`
 --
 ALTER TABLE `pembelian`
   ADD PRIMARY KEY (`id_pembelian`),
-  ADD UNIQUE KEY `uk_pembelian_faktur` (`nomor_faktur`),
   ADD KEY `fk_pembelian_pemasok` (`id_pemasok`),
   ADD KEY `fk_pembelian_admin` (`id_admin`);
+
+--
+-- Indexes for table `pengaturan`
+--
+ALTER TABLE `pengaturan`
+  ADD PRIMARY KEY (`kunci`);
 
 --
 -- Indexes for table `pesanan`
 --
 ALTER TABLE `pesanan`
   ADD PRIMARY KEY (`id_pesanan`),
-  ADD UNIQUE KEY `uk_pesanan_kode` (`kode_pesanan`),
+  ADD UNIQUE KEY `uq_kode_pesanan` (`kode_pesanan`),
   ADD KEY `fk_pesanan_pelanggan` (`id_pelanggan`),
   ADD KEY `fk_pesanan_admin` (`id_admin`),
   ADD KEY `fk_pesanan_promo` (`id_promo`);
@@ -759,7 +858,7 @@ ALTER TABLE `pesanan`
 --
 ALTER TABLE `produk`
   ADD PRIMARY KEY (`id_produk`),
-  ADD UNIQUE KEY `uk_produk_sku` (`sku`),
+  ADD UNIQUE KEY `uq_produk_sku` (`sku`),
   ADD KEY `fk_produk_kategori` (`id_kategori_produk`);
 
 --
@@ -767,8 +866,26 @@ ALTER TABLE `produk`
 --
 ALTER TABLE `promo`
   ADD PRIMARY KEY (`id_promo`),
-  ADD UNIQUE KEY `uk_promo_kode` (`kode_promo`),
+  ADD UNIQUE KEY `uq_kode_promo` (`kode_promo`),
   ADD KEY `fk_promo_kategori` (`id_kategori_layanan`);
+
+--
+-- Indexes for table `revisi_komplain`
+--
+ALTER TABLE `revisi_komplain`
+  ADD PRIMARY KEY (`id_revisi_komplain`),
+  ADD KEY `fk_rk_pesanan` (`id_pesanan`),
+  ADD KEY `fk_rk_pelanggan` (`id_pelanggan`);
+
+--
+-- Indexes for table `template_desain`
+--
+ALTER TABLE `template_desain`
+  ADD PRIMARY KEY (`id_template`),
+  ADD UNIQUE KEY `uq_kode_template` (`kode_template`),
+  ADD KEY `fk_tpl_kategori` (`id_kategori_layanan`),
+  ADD KEY `fk_tpl_layanan` (`id_layanan`),
+  ADD KEY `fk_tpl_admin` (`id_admin`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -778,13 +895,13 @@ ALTER TABLE `promo`
 -- AUTO_INCREMENT for table `admin`
 --
 ALTER TABLE `admin`
-  MODIFY `id_admin` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_admin` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `antrean`
 --
 ALTER TABLE `antrean`
-  MODIFY `id_antrean` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id_antrean` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `bahan_baku`
@@ -796,13 +913,13 @@ ALTER TABLE `bahan_baku`
 -- AUTO_INCREMENT for table `detail_pembelian`
 --
 ALTER TABLE `detail_pembelian`
-  MODIFY `id_detail_pembelian` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_detail_pembelian` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `detail_pesanan_layanan`
 --
 ALTER TABLE `detail_pesanan_layanan`
-  MODIFY `id_detail_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id_detail_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `detail_pesanan_produk`
@@ -814,79 +931,103 @@ ALTER TABLE `detail_pesanan_produk`
 -- AUTO_INCREMENT for table `file_pesanan`
 --
 ALTER TABLE `file_pesanan`
-  MODIFY `id_file` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_file` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `kategori_layanan`
 --
 ALTER TABLE `kategori_layanan`
-  MODIFY `id_kategori_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id_kategori_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `kategori_produk`
 --
 ALTER TABLE `kategori_produk`
-  MODIFY `id_kategori_produk` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_kategori_produk` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `layanan`
 --
 ALTER TABLE `layanan`
-  MODIFY `id_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id_layanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `layanan_bahan`
+--
+ALTER TABLE `layanan_bahan`
+  MODIFY `id_layanan_bahan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `mutasi_stok`
 --
 ALTER TABLE `mutasi_stok`
-  MODIFY `id_mutasi` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_mutasi` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `opsi_detail_pesanan`
+--
+ALTER TABLE `opsi_detail_pesanan`
+  MODIFY `id_opsi_detail` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `opsi_layanan`
 --
 ALTER TABLE `opsi_layanan`
-  MODIFY `id_opsi` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id_opsi` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
 
 --
 -- AUTO_INCREMENT for table `pelanggan`
 --
 ALTER TABLE `pelanggan`
-  MODIFY `id_pelanggan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id_pelanggan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `pemasok`
 --
 ALTER TABLE `pemasok`
-  MODIFY `id_pemasok` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_pemasok` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `pembayaran`
 --
 ALTER TABLE `pembayaran`
-  MODIFY `id_pembayaran` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id_pembayaran` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `pembelian`
 --
 ALTER TABLE `pembelian`
-  MODIFY `id_pembelian` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_pembelian` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `pesanan`
 --
 ALTER TABLE `pesanan`
-  MODIFY `id_pesanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id_pesanan` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `produk`
 --
 ALTER TABLE `produk`
-  MODIFY `id_produk` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_produk` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `promo`
 --
 ALTER TABLE `promo`
-  MODIFY `id_promo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id_promo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `revisi_komplain`
+--
+ALTER TABLE `revisi_komplain`
+  MODIFY `id_revisi_komplain` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `template_desain`
+--
+ALTER TABLE `template_desain`
+  MODIFY `id_template` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
 -- Constraints for dumped tables
@@ -902,9 +1043,9 @@ ALTER TABLE `antrean`
 -- Constraints for table `detail_pembelian`
 --
 ALTER TABLE `detail_pembelian`
-  ADD CONSTRAINT `fk_dpembelian_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_dpembelian_pembelian` FOREIGN KEY (`id_pembelian`) REFERENCES `pembelian` (`id_pembelian`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_dpembelian_produk` FOREIGN KEY (`id_produk`) REFERENCES `produk` (`id_produk`) ON DELETE SET NULL ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_dpb_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_dpb_pembelian` FOREIGN KEY (`id_pembelian`) REFERENCES `pembelian` (`id_pembelian`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_dpb_produk` FOREIGN KEY (`id_produk`) REFERENCES `produk` (`id_produk`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Constraints for table `detail_pesanan_layanan`
@@ -924,7 +1065,7 @@ ALTER TABLE `detail_pesanan_produk`
 -- Constraints for table `file_pesanan`
 --
 ALTER TABLE `file_pesanan`
-  ADD CONSTRAINT `fk_file_detail_layanan` FOREIGN KEY (`id_detail_layanan`) REFERENCES `detail_pesanan_layanan` (`id_detail_layanan`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_file_detail` FOREIGN KEY (`id_detail_layanan`) REFERENCES `detail_pesanan_layanan` (`id_detail_layanan`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `layanan`
@@ -936,18 +1077,18 @@ ALTER TABLE `layanan`
 -- Constraints for table `layanan_bahan`
 --
 ALTER TABLE `layanan_bahan`
-  ADD CONSTRAINT `fk_lb_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_lb_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_lb_layanan` FOREIGN KEY (`id_layanan`) REFERENCES `layanan` (`id_layanan`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `mutasi_stok`
 --
 ALTER TABLE `mutasi_stok`
-  ADD CONSTRAINT `fk_mutasi_admin` FOREIGN KEY (`id_admin`) REFERENCES `admin` (`id_admin`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_mutasi_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_mutasi_pembelian` FOREIGN KEY (`id_pembelian`) REFERENCES `pembelian` (`id_pembelian`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_mutasi_pesanan` FOREIGN KEY (`id_pesanan`) REFERENCES `pesanan` (`id_pesanan`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_mutasi_produk` FOREIGN KEY (`id_produk`) REFERENCES `produk` (`id_produk`) ON DELETE SET NULL ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_ms_admin` FOREIGN KEY (`id_admin`) REFERENCES `admin` (`id_admin`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ms_bahan` FOREIGN KEY (`id_bahan`) REFERENCES `bahan_baku` (`id_bahan`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ms_pembelian` FOREIGN KEY (`id_pembelian`) REFERENCES `pembelian` (`id_pembelian`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ms_pesanan` FOREIGN KEY (`id_pesanan`) REFERENCES `pesanan` (`id_pesanan`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_ms_produk` FOREIGN KEY (`id_produk`) REFERENCES `produk` (`id_produk`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Constraints for table `opsi_detail_pesanan`
@@ -966,8 +1107,8 @@ ALTER TABLE `opsi_layanan`
 -- Constraints for table `pembayaran`
 --
 ALTER TABLE `pembayaran`
-  ADD CONSTRAINT `fk_pembayaran_admin` FOREIGN KEY (`id_admin`) REFERENCES `admin` (`id_admin`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_pembayaran_pesanan` FOREIGN KEY (`id_pesanan`) REFERENCES `pesanan` (`id_pesanan`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_pay_admin` FOREIGN KEY (`id_admin`) REFERENCES `admin` (`id_admin`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_pay_pesanan` FOREIGN KEY (`id_pesanan`) REFERENCES `pesanan` (`id_pesanan`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `pembelian`
@@ -995,6 +1136,21 @@ ALTER TABLE `produk`
 --
 ALTER TABLE `promo`
   ADD CONSTRAINT `fk_promo_kategori` FOREIGN KEY (`id_kategori_layanan`) REFERENCES `kategori_layanan` (`id_kategori_layanan`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `revisi_komplain`
+--
+ALTER TABLE `revisi_komplain`
+  ADD CONSTRAINT `fk_rk_pelanggan` FOREIGN KEY (`id_pelanggan`) REFERENCES `pelanggan` (`id_pelanggan`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_rk_pesanan` FOREIGN KEY (`id_pesanan`) REFERENCES `pesanan` (`id_pesanan`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `template_desain`
+--
+ALTER TABLE `template_desain`
+  ADD CONSTRAINT `fk_tpl_admin` FOREIGN KEY (`id_admin`) REFERENCES `admin` (`id_admin`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_tpl_kategori` FOREIGN KEY (`id_kategori_layanan`) REFERENCES `kategori_layanan` (`id_kategori_layanan`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_tpl_layanan` FOREIGN KEY (`id_layanan`) REFERENCES `layanan` (`id_layanan`) ON DELETE SET NULL ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

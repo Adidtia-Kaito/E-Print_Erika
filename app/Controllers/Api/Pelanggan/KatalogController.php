@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api\Pelanggan;
 
+use App\Libraries\PricingService;
 use Config\Database;
 
 class KatalogController extends BaseApiController
@@ -23,6 +24,11 @@ class KatalogController extends BaseApiController
             ->get()
             ->getResultArray();
 
+        $kodeMap = [];
+        foreach ($layananList as $lay) {
+            $kodeMap[(int) $lay['id_layanan']] = (string) $lay['kode_layanan'];
+        }
+
         $opsiList = $db->table('opsi_layanan')
             ->where('status_aktif', 1)
             ->orderBy('id_opsi', 'ASC')
@@ -31,28 +37,39 @@ class KatalogController extends BaseApiController
 
         $opsiByLayanan = [];
         foreach ($opsiList as $opsi) {
-            $lid = (int) $opsi['id_layanan'];
+            $lid         = (int) $opsi['id_layanan'];
+            $kodeLayanan = $kodeMap[$lid] ?? '';
+            $hargaOpsi   = PricingService::resolveHargaOpsi(
+                $kodeLayanan,
+                (string) $opsi['grup_opsi'],
+                (string) $opsi['nama_opsi'],
+                '4R',
+                (float) $opsi['harga_tambahan']
+            );
             $opsiByLayanan[$lid][] = [
                 'id_opsi'        => (int) $opsi['id_opsi'],
                 'nama_opsi'      => $opsi['nama_opsi'],
                 'grup_opsi'      => $opsi['grup_opsi'],
                 'tipe_harga'     => $opsi['tipe_harga'],
                 'wajib_dipilih'  => (int) $opsi['wajib_dipilih'],
-                'harga_tambahan' => (float) $opsi['harga_tambahan'],
+                'harga_tambahan' => $hargaOpsi,
             ];
         }
 
         $layananByKat = [];
         foreach ($layananList as $lay) {
-            $lid = (int) $lay['id_layanan'];
-            $kid = (int) $lay['id_kategori_layanan'];
+            $lid          = (int) $lay['id_layanan'];
+            $kid          = (int) $lay['id_kategori_layanan'];
+            $kode         = (string) $lay['kode_layanan'];
+            $hargaProgram = PricingService::getHargaDasarLayanan($kode, (float) $lay['harga_dasar']);
+
             $layananByKat[$kid][] = [
                 'id_layanan'            => $lid,
                 'id_kategori_layanan'   => $kid,
-                'kode_layanan'          => $lay['kode_layanan'],
+                'kode_layanan'          => $kode,
                 'nama_layanan'          => $lay['nama_layanan'],
-                'gambar_contoh'         => $lay['gambar_contoh'],
-                'harga_dasar'           => (float) $lay['harga_dasar'],
+                'gambar_contoh'         => ! empty($lay['gambar_contoh']) ? base_url($lay['gambar_contoh']) : null,
+                'harga_dasar'           => $hargaProgram,
                 'satuan_hitung'         => $lay['satuan_hitung'],
                 'deskripsi'             => $lay['deskripsi'],
                 'butuh_file'            => (int) $lay['butuh_file'],
@@ -67,6 +84,36 @@ class KatalogController extends BaseApiController
             $kat['layanan'] = $layananByKat[$kid] ?? [];
         }
         unset($kat);
+
+        // Daftar template desain yang diunggah oleh admin
+        $templateList = [];
+        if ($db->tableExists('template_desain')) {
+            $tplRows = $db->table('template_desain t')
+                ->select('t.*, kl.nama_kategori, l.kode_layanan, l.nama_layanan')
+                ->join('kategori_layanan kl', 'kl.id_kategori_layanan = t.id_kategori_layanan', 'left')
+                ->join('layanan l', 'l.id_layanan = t.id_layanan', 'left')
+                ->where('t.status_aktif', 1)
+                ->orderBy('t.dibuat_pada', 'DESC')
+                ->orderBy('t.id_template', 'DESC')
+                ->get()
+                ->getResultArray();
+
+            $templateList = array_map(static function (array $t): array {
+                return [
+                    'id_template'         => (int) $t['id_template'],
+                    'kode_template'       => $t['kode_template'],
+                    'nama_template'       => $t['nama_template'],
+                    'id_kategori_layanan' => (int) $t['id_kategori_layanan'],
+                    'nama_kategori'       => $t['nama_kategori'] ?? null,
+                    'id_layanan'          => $t['id_layanan'] !== null ? (int) $t['id_layanan'] : null,
+                    'kode_layanan'        => $t['kode_layanan'] ?? null,
+                    'nama_layanan'        => $t['nama_layanan'] ?? null,
+                    'deskripsi'           => $t['deskripsi'],
+                    'file_gambar'         => $t['file_gambar'],
+                    'url_gambar'          => ! empty($t['file_gambar']) ? base_url($t['file_gambar']) : null,
+                ];
+            }, $tplRows);
+        }
 
         $promoRows = $db->table('promo')
             ->where('status_aktif', 1)
@@ -107,22 +154,24 @@ class KatalogController extends BaseApiController
             $stok = (int) $pr['stok'];
 
             return [
-                'id_produk'          => (int) $pr['id_produk'],
-                'sku'                => $pr['sku'],
-                'nama_produk'        => $pr['nama_produk'],
-                'nama_kategori'      => $pr['nama_kategori'] ?? null,
-                'merek'              => $pr['merek'],
-                'satuan'             => $pr['satuan'],
-                'deskripsi'          => $pr['deskripsi'],
-                'gambar'             => $pr['gambar'],
-                'harga_jual'         => (float) $pr['harga_jual'],
-                'stok'               => $stok,
-                'stok_habis'         => $stok <= 0,
+                'id_produk'     => (int) $pr['id_produk'],
+                'sku'           => $pr['sku'],
+                'nama_produk'   => $pr['nama_produk'],
+                'nama_kategori' => $pr['nama_kategori'] ?? null,
+                'merek'         => $pr['merek'],
+                'satuan'        => $pr['satuan'],
+                'deskripsi'     => $pr['deskripsi'],
+                'gambar'        => $pr['gambar'],
+                'harga_jual'    => PricingService::getHargaProduk((string) $pr['sku'], (float) $pr['harga_jual']),
+                'stok'          => $stok,
+                'stok_habis'    => $stok <= 0,
             ];
         }, $produkRows);
 
         return $this->respondJson(true, 'Data katalog berhasil diambil.', [
             'kategori_layanan' => $kategoriList,
+            'template_desain'  => $templateList,
+            'pricing_rules'    => PricingService::getCatalogPricingRules(),
             'promo'            => $promoList,
             'produk_atk'       => $produkList,
         ]);
@@ -138,6 +187,11 @@ class KatalogController extends BaseApiController
         $panjangCm     = isset($input['panjang_cm']) && $input['panjang_cm'] !== '' ? (float) $input['panjang_cm'] : null;
         $lebarCm       = isset($input['lebar_cm']) && $input['lebar_cm'] !== '' ? (float) $input['lebar_cm'] : null;
         $opsiIds       = is_array($input['opsi_ids'] ?? null) ? $input['opsi_ids'] : [];
+        $spesifikasi   = $input['spesifikasi_tambahan'] ?? $input['spesifikasi'] ?? null;
+
+        if ($spesifikasi === null && ! empty($input['ukuran'])) {
+            $spesifikasi = ['ukuran_foto' => $input['ukuran'], 'ukuran_kertas' => $input['ukuran'], 'ukuran_undangan' => $input['ukuran']];
+        }
 
         $db      = Database::connect();
         $layanan = $db->table('layanan')
@@ -157,7 +211,8 @@ class KatalogController extends BaseApiController
             $jumlahSalinan,
             $panjangCm,
             $lebarCm,
-            $opsiIds
+            $opsiIds,
+            $spesifikasi
         );
 
         return $this->respondJson(true, 'Estimasi biaya berhasil dihitung.', $hasil);

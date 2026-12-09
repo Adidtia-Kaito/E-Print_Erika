@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\PricingService;
 
 class KatalogInventoriController extends BaseController
 {
@@ -10,7 +11,7 @@ class KatalogInventoriController extends BaseController
     {
         $db = \Config\Database::connect();
 
-        $kategoriList = $db->table('kategori_layanan')->get()->getResultArray();
+        $kategoriList = $db->table('kategori_layanan')->orderBy('id_kategori_layanan', 'ASC')->get()->getResultArray();
         $layananList  = $db->table('layanan l')
             ->select('l.*, kl.nama_kategori')
             ->join('kategori_layanan kl', 'kl.id_kategori_layanan = l.id_kategori_layanan', 'left')
@@ -18,11 +19,30 @@ class KatalogInventoriController extends BaseController
             ->get()
             ->getResultArray();
 
+        // Hitung harga dasar dari logika program (PricingService), bukan dari DB
+        foreach ($layananList as &$l) {
+            $l['harga_program'] = PricingService::getHargaDasarLayanan((string) $l['kode_layanan'], (float) $l['harga_dasar']);
+        }
+        unset($l);
+
         $opsiList = $db->table('opsi_layanan o')
-            ->select('o.*, l.nama_layanan')
+            ->select('o.*, l.nama_layanan, l.kode_layanan')
             ->join('layanan l', 'l.id_layanan = o.id_layanan', 'left')
+            ->orderBy('o.id_layanan', 'ASC')
+            ->orderBy('o.id_opsi', 'ASC')
             ->get()
             ->getResultArray();
+
+        foreach ($opsiList as &$o) {
+            $o['harga_program'] = PricingService::resolveHargaOpsi(
+                (string) ($o['kode_layanan'] ?? ''),
+                (string) ($o['grup_opsi'] ?? ''),
+                (string) ($o['nama_opsi'] ?? ''),
+                '4R',
+                (float) $o['harga_tambahan']
+            );
+        }
+        unset($o);
 
         $bahanResep = $db->table('layanan_bahan lb')
             ->select('lb.*, l.nama_layanan, b.nama_bahan, b.satuan')
@@ -38,25 +58,206 @@ class KatalogInventoriController extends BaseController
             'layananList'  => $layananList,
             'opsiList'     => $opsiList,
             'bahanResep'   => $bahanResep,
+            'pricingRules' => PricingService::getCatalogPricingRules(),
         ]);
     }
 
     public function storeLayanan()
     {
         $db = \Config\Database::connect();
+
+        $kode = strtoupper(trim((string) $this->request->getPost('kode_layanan')));
+        $nama = trim((string) $this->request->getPost('nama_layanan'));
+        if ($kode === '' || $nama === '') {
+            return redirect()->back()->with('error', 'Kode dan nama layanan wajib diisi.');
+        }
+
+        // Upload gambar contoh opsional
+        $gambarContoh = null;
+        $file         = $this->request->getFile('gambar_contoh');
+        if ($file && $file->isValid() && ! $file->hasMoved()) {
+            $ext = strtolower($file->getClientExtension());
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                return redirect()->back()->with('error', 'Gambar contoh harus berformat JPG, PNG, atau WEBP.');
+            }
+            $dir = FCPATH . 'uploads/layanan';
+            if (! is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            $newName = 'layanan_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+            $file->move($dir, $newName);
+            $gambarContoh = 'uploads/layanan/' . $newName;
+        }
+
+        $hargaProgram = PricingService::getHargaDasarLayanan($kode, (float) $this->request->getPost('harga_dasar'));
+
         $db->table('layanan')->insert([
-            'kode_layanan'          => strtoupper(trim((string) $this->request->getPost('kode_layanan'))),
-            'nama_layanan'          => trim((string) $this->request->getPost('nama_layanan')),
-            'id_kategori_layanan'  => (int) $this->request->getPost('id_kategori_layanan'),
-            'harga_dasar'           => (float) $this->request->getPost('harga_dasar'),
-            'satuan_hitung'         => trim((string) $this->request->getPost('satuan_hitung')),
-            'estimasi_durasi_menit' => (int) $this->request->getPost('estimasi_durasi_menit'),
+            'kode_layanan'          => $kode,
+            'nama_layanan'          => $nama,
+            'deskripsi'             => trim((string) $this->request->getPost('deskripsi')) ?: null,
+            'id_kategori_layanan'   => (int) $this->request->getPost('id_kategori_layanan'),
+            'harga_dasar'           => $hargaProgram,
+            'satuan_hitung'         => trim((string) $this->request->getPost('satuan_hitung')) ?: 'lembar',
+            'estimasi_durasi_menit' => max(1, (int) $this->request->getPost('estimasi_durasi_menit')),
             'butuh_file'            => $this->request->getPost('butuh_file') ? 1 : 0,
             'butuh_dimensi'         => $this->request->getPost('butuh_dimensi') ? 1 : 0,
+            'gambar_contoh'         => $gambarContoh,
             'status_aktif'          => 1,
         ]);
 
-        return redirect()->back()->with('success', 'Layanan baru berhasil ditambahkan.');
+        return redirect()->to('/admin/layanan')->with('success', 'Layanan baru berhasil ditambahkan.');
+    }
+
+    public function storeOpsi()
+    {
+        $db        = \Config\Database::connect();
+        $idLayanan = (int) $this->request->getPost('id_layanan');
+        $grupOpsi  = trim((string) $this->request->getPost('grup_opsi'));
+        $namaOpsi  = trim((string) $this->request->getPost('nama_opsi'));
+        $tipeHarga = $this->request->getPost('tipe_harga') === 'PER_UNIT' ? 'PER_UNIT' : 'TETAP';
+
+        if ($idLayanan < 1 || $grupOpsi === '' || $namaOpsi === '') {
+            return redirect()->back()->with('error', 'Layanan, grup opsi, dan nama opsi wajib diisi.');
+        }
+
+        $layanan = $db->table('layanan')->where('id_layanan', $idLayanan)->get()->getRowArray();
+        $harga   = PricingService::resolveHargaOpsi(
+            (string) ($layanan['kode_layanan'] ?? ''),
+            $grupOpsi,
+            $namaOpsi,
+            '4R',
+            (float) $this->request->getPost('harga_tambahan')
+        );
+
+        $db->table('opsi_layanan')->insert([
+            'id_layanan'     => $idLayanan,
+            'grup_opsi'      => $grupOpsi,
+            'nama_opsi'      => $namaOpsi,
+            'harga_tambahan' => $harga,
+            'tipe_harga'     => $tipeHarga,
+            'wajib_dipilih'  => $this->request->getPost('wajib_dipilih') ? 1 : 0,
+            'status_aktif'   => 1,
+        ]);
+
+        return redirect()->to('/admin/layanan')->with('success', 'Opsi layanan baru berhasil ditambahkan.');
+    }
+
+    // =========================================================================
+    // TEMPLATE DESAIN (Upload dari Admin -> Tampil di Pelanggan)
+    // =========================================================================
+
+    public function template()
+    {
+        $db = \Config\Database::connect();
+
+        $kategoriList = $db->table('kategori_layanan')->where('status_aktif', 1)->orderBy('id_kategori_layanan', 'ASC')->get()->getResultArray();
+        $layananList  = $db->table('layanan')->where('status_aktif', 1)->orderBy('id_layanan', 'ASC')->get()->getResultArray();
+
+        $filterKat = (int) $this->request->getGet('kategori');
+        $builder   = $db->table('template_desain t')
+            ->select('t.*, kl.nama_kategori, l.nama_layanan, l.kode_layanan, a.nama_lengkap AS nama_admin')
+            ->join('kategori_layanan kl', 'kl.id_kategori_layanan = t.id_kategori_layanan', 'left')
+            ->join('layanan l', 'l.id_layanan = t.id_layanan', 'left')
+            ->join('admin a', 'a.id_admin = t.id_admin', 'left');
+
+        if ($filterKat > 0) {
+            $builder->where('t.id_kategori_layanan', $filterKat);
+        }
+
+        $templateList = $builder->orderBy('t.dibuat_pada', 'DESC')->orderBy('t.id_template', 'DESC')->get()->getResultArray();
+
+        return view('admin/template', [
+            'title'        => 'Template Desain',
+            'activeMenu'   => 'template',
+            'templateList' => $templateList,
+            'kategoriList' => $kategoriList,
+            'layananList'  => $layananList,
+            'filterKat'    => $filterKat,
+        ]);
+    }
+
+    public function storeTemplate()
+    {
+        $db          = \Config\Database::connect();
+        $nama        = trim((string) $this->request->getPost('nama_template'));
+        $kode        = strtoupper(trim((string) $this->request->getPost('kode_template')));
+        $idKategori  = (int) $this->request->getPost('id_kategori_layanan');
+        $idLayanan   = (int) $this->request->getPost('id_layanan');
+        $deskripsi   = trim((string) $this->request->getPost('deskripsi'));
+
+        if ($nama === '' || $idKategori < 1) {
+            return redirect()->back()->withInput()->with('error', 'Nama template dan kategori layanan wajib diisi.');
+        }
+
+        $file = $this->request->getFile('gambar_template');
+        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+            return redirect()->back()->withInput()->with('error', 'File gambar template wajib diunggah.');
+        }
+
+        $ext = strtolower($file->getClientExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return redirect()->back()->withInput()->with('error', 'Format gambar harus JPG, PNG, atau WEBP.');
+        }
+        if ($file->getSize() > 5 * 1024 * 1024) {
+            return redirect()->back()->withInput()->with('error', 'Ukuran gambar maksimal 5 MB.');
+        }
+
+        $dir = FCPATH . 'uploads/template';
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        $newName = 'tpl_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $file->move($dir, $newName);
+
+        if ($kode === '') {
+            $kode = 'TPL-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+        }
+
+        $db->table('template_desain')->insert([
+            'kode_template'       => mb_substr($kode, 0, 30),
+            'nama_template'       => mb_substr($nama, 0, 120),
+            'id_kategori_layanan' => $idKategori,
+            'id_layanan'          => $idLayanan > 0 ? $idLayanan : null,
+            'deskripsi'           => $deskripsi !== '' ? $deskripsi : null,
+            'file_gambar'         => 'uploads/template/' . $newName,
+            'status_aktif'        => 1,
+            'id_admin'            => session()->get('id_admin'),
+            'dibuat_pada'         => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to('/admin/template')->with('success', 'Template "' . $nama . '" berhasil diunggah dan langsung tampil di halaman pelanggan.');
+    }
+
+    public function toggleTemplate($id)
+    {
+        $db  = \Config\Database::connect();
+        $tpl = $db->table('template_desain')->where('id_template', (int) $id)->get()->getRowArray();
+
+        if ($tpl) {
+            $statusBaru = (int) $tpl['status_aktif'] === 1 ? 0 : 1;
+            $db->table('template_desain')->where('id_template', (int) $id)->update(['status_aktif' => $statusBaru]);
+        }
+
+        return redirect()->to('/admin/template')->with('success', 'Status tampilan template berhasil diperbarui.');
+    }
+
+    public function deleteTemplate($id)
+    {
+        $db  = \Config\Database::connect();
+        $tpl = $db->table('template_desain')->where('id_template', (int) $id)->get()->getRowArray();
+
+        if ($tpl) {
+            if (! empty($tpl['file_gambar'])) {
+                $fullPath = FCPATH . ltrim((string) $tpl['file_gambar'], '/');
+                if (is_file($fullPath)) {
+                    @unlink($fullPath);
+                }
+            }
+            $db->table('template_desain')->where('id_template', (int) $id)->delete();
+        }
+
+        return redirect()->to('/admin/template')->with('success', 'Template berhasil dihapus.');
     }
 
     public function promo()
@@ -165,12 +366,20 @@ class KatalogInventoriController extends BaseController
         $produkList = $db->table('produk p')
             ->select('p.*, kp.nama_kategori')
             ->join('kategori_produk kp', 'kp.id_kategori_produk = p.id_kategori_produk', 'left')
+            ->orderBy('p.sku', 'ASC')
             ->get()
             ->getResultArray();
 
+        foreach ($produkList as &$pr) {
+            $pr['harga_program'] = PricingService::getHargaProduk((string) $pr['sku'], (float) $pr['harga_jual']);
+        }
+        unset($pr);
+
+        $kategoriProdukList = $db->table('kategori_produk')->orderBy('nama_kategori', 'ASC')->get()->getResultArray();
+
         $filterTujuan = (string) $this->request->getGet('tujuan');
         $mutasiQuery  = $db->table('mutasi_stok m')
-            ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, pr.nama_produk, a.nama_lengkap as nama_admin')
+            ->select('m.*, b.nama_bahan, b.satuan as satuan_bahan, pr.nama_produk, pr.satuan as satuan_produk, a.nama_lengkap as nama_admin')
             ->join('bahan_baku b', 'b.id_bahan = m.id_bahan', 'left')
             ->join('produk pr', 'pr.id_produk = m.id_produk', 'left')
             ->join('admin a', 'a.id_admin = m.id_admin', 'left');
@@ -179,15 +388,16 @@ class KatalogInventoriController extends BaseController
         } else {
             $filterTujuan = '';
         }
-        $mutasiList = $mutasiQuery->orderBy('m.waktu_mutasi', 'DESC')->limit(20)->get()->getResultArray();
+        $mutasiList = $mutasiQuery->orderBy('m.waktu_mutasi', 'DESC')->limit(30)->get()->getResultArray();
 
         return view('admin/inventori', [
-            'title'      => 'Bahan & Produk',
-            'activeMenu' => 'inventori',
-            'bahanList'  => $bahanList,
-            'produkList' => $produkList,
-            'mutasiList' => $mutasiList,
-            'filterTujuan' => $filterTujuan,
+            'title'              => 'Bahan & Produk',
+            'activeMenu'         => 'inventori',
+            'bahanList'          => $bahanList,
+            'produkList'         => $produkList,
+            'kategoriProdukList' => $kategoriProdukList,
+            'mutasiList'         => $mutasiList,
+            'filterTujuan'       => $filterTujuan,
         ]);
     }
 
@@ -220,7 +430,7 @@ class KatalogInventoriController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Stok ' . $bahan['nama_bahan'] . ' tidak cukup (tersisa ' . $sebelum . ' ' . $bahan['satuan'] . ').');
         }
 
-        $hargaJual  = null;
+        $hargaJual   = null;
         $namaPembeli = null;
         if ($tujuan === 'TERJUAL') {
             $hargaJual = (float) $this->request->getPost('harga_jual_satuan');
@@ -278,36 +488,86 @@ class KatalogInventoriController extends BaseController
             'status_aktif'        => 1,
         ]);
 
-        return redirect()->back()->with('success', 'Bahan baku baru berhasil ditambahkan.');
+        return redirect()->to('/admin/inventori')->with('success', 'Bahan baku baru berhasil ditambahkan.');
+    }
+
+    public function storeProduk()
+    {
+        $db  = \Config\Database::connect();
+        $sku = strtoupper(trim((string) $this->request->getPost('sku')));
+        $nama = trim((string) $this->request->getPost('nama_produk'));
+        if ($sku === '' || $nama === '') {
+            return redirect()->back()->with('error', 'SKU dan nama produk wajib diisi.');
+        }
+
+        $hargaProgram = PricingService::getHargaProduk($sku, (float) $this->request->getPost('harga_jual'));
+
+        $db->table('produk')->insert([
+            'sku'                => $sku,
+            'nama_produk'        => $nama,
+            'id_kategori_produk' => (int) $this->request->getPost('id_kategori_produk'),
+            'harga_beli'         => (float) $this->request->getPost('harga_beli'),
+            'harga_jual'         => $hargaProgram,
+            'stok'               => max(0, (int) $this->request->getPost('stok')),
+            'stok_minimum'       => max(0, (int) $this->request->getPost('stok_minimum')),
+            'satuan'             => trim((string) $this->request->getPost('satuan')) ?: 'pcs',
+            'status_aktif'       => 1,
+        ]);
+
+        return redirect()->to('/admin/inventori')->with('success', 'Produk ATK/Bingkai baru berhasil ditambahkan.');
     }
 
     public function penyesuaianStok()
     {
+        $tipeItem   = strtoupper((string) $this->request->getPost('tipe_item'));
         $idBahan    = (int) $this->request->getPost('id_bahan');
-        $stokBaru   = (int) $this->request->getPost('stok_baru');
+        $idProduk   = (int) $this->request->getPost('id_produk');
+        $stokBaru   = max(0, (int) $this->request->getPost('stok_baru'));
         $keterangan = trim((string) $this->request->getPost('keterangan')) ?: 'Stok opname';
 
-        $db    = \Config\Database::connect();
-        $bahan = $db->table('bahan_baku')->where('id_bahan', $idBahan)->get()->getRowArray();
+        $db = \Config\Database::connect();
 
-        if ($bahan) {
-            $sebelum = (int) $bahan['stok'];
-            $selisih = abs($stokBaru - $sebelum);
+        if ($tipeItem === 'PRODUK' || $idProduk > 0) {
+            $produk = $db->table('produk')->where('id_produk', $idProduk)->get()->getRowArray();
+            if ($produk) {
+                $sebelum = (int) $produk['stok'];
+                $selisih = abs($stokBaru - $sebelum);
 
-            $db->table('bahan_baku')->where('id_bahan', $idBahan)->update(['stok' => $stokBaru]);
-            $db->table('mutasi_stok')->insert([
-                'id_admin'     => session()->get('id_admin'),
-                'id_bahan'     => $idBahan,
-                'jumlah'       => $selisih,
-                'jenis_mutasi' => 'KOREKSI',
-                'stok_sebelum' => $sebelum,
-                'stok_sesudah' => $stokBaru,
-                'waktu_mutasi' => date('Y-m-d H:i:s'),
-                'keterangan'   => $keterangan,
-            ]);
+                $db->table('produk')->where('id_produk', $idProduk)->update(['stok' => $stokBaru]);
+                $db->table('mutasi_stok')->insert([
+                    'id_admin'     => session()->get('id_admin'),
+                    'id_produk'    => $idProduk,
+                    'jumlah'       => $selisih,
+                    'jenis_mutasi' => 'KOREKSI',
+                    'stok_sebelum' => $sebelum,
+                    'stok_sesudah' => $stokBaru,
+                    'waktu_mutasi' => date('Y-m-d H:i:s'),
+                    'keterangan'   => $keterangan,
+                    'tujuan'       => 'KOREKSI',
+                ]);
+            }
+        } else {
+            $bahan = $db->table('bahan_baku')->where('id_bahan', $idBahan)->get()->getRowArray();
+            if ($bahan) {
+                $sebelum = (int) $bahan['stok'];
+                $selisih = abs($stokBaru - $sebelum);
+
+                $db->table('bahan_baku')->where('id_bahan', $idBahan)->update(['stok' => $stokBaru]);
+                $db->table('mutasi_stok')->insert([
+                    'id_admin'     => session()->get('id_admin'),
+                    'id_bahan'     => $idBahan,
+                    'jumlah'       => $selisih,
+                    'jenis_mutasi' => 'KOREKSI',
+                    'stok_sebelum' => $sebelum,
+                    'stok_sesudah' => $stokBaru,
+                    'waktu_mutasi' => date('Y-m-d H:i:s'),
+                    'keterangan'   => $keterangan,
+                    'tujuan'       => 'KOREKSI',
+                ]);
+            }
         }
 
-        return redirect()->back()->with('success', 'Penyesuaian stok (mutasi_stok) berhasil dicatat.');
+        return redirect()->to('/admin/inventori')->with('success', 'Penyesuaian stok (mutasi_stok) berhasil dicatat.');
     }
 
     public function pembelian()
@@ -441,9 +701,23 @@ class KatalogInventoriController extends BaseController
             ]);
 
             if ($produk) {
+                $sebelum = (int) $produk['stok'];
+                $sesudah = $sebelum + $jumlah;
                 $db->table('produk')->where('id_produk', $idProduk)->update([
-                    'stok'       => (int) $produk['stok'] + $jumlah,
+                    'stok'       => $sesudah,
                     'harga_beli' => $hargaSatuan,
+                ]);
+                $db->table('mutasi_stok')->insert([
+                    'id_admin'     => session()->get('id_admin'),
+                    'id_produk'    => $idProduk,
+                    'id_pembelian' => $idPembelian,
+                    'jumlah'       => $jumlah,
+                    'jenis_mutasi' => 'TAMBAH',
+                    'stok_sebelum' => $sebelum,
+                    'stok_sesudah' => $sesudah,
+                    'waktu_mutasi' => date('Y-m-d H:i:s'),
+                    'keterangan'   => 'Pembelian faktur ' . $noFaktur,
+                    'tujuan'       => 'RESTOK',
                 ]);
             }
         } else {
@@ -477,6 +751,7 @@ class KatalogInventoriController extends BaseController
                     'stok_sesudah' => $sesudah,
                     'waktu_mutasi' => date('Y-m-d H:i:s'),
                     'keterangan'   => 'Pembelian faktur ' . $noFaktur,
+                    'tujuan'       => 'RESTOK',
                 ]);
             }
         }

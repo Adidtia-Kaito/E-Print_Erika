@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php
-$rp = static fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
+$rp         = static fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
 $oldLayanan = array_values((array) (old('layanan') ?? []));
 $oldProduk  = array_values((array) (old('produk') ?? []));
 $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
@@ -11,7 +11,7 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
     <div>
         <h4 class="fw-bold mb-1">Kasir &mdash; Pelanggan Walk-in</h4>
         <p class="text-muted small mb-0">
-            Input pesanan pelanggan yang datang langsung. Kasir: <strong><?= esc(session()->get('admin_nama')) ?></strong>
+            Input pesanan langsung di toko. Harga otomatis mengikuti ukuran standar Indonesia &amp; stok berkurang otomatis. Kasir: <strong><?= esc(session()->get('admin_nama')) ?></strong>
         </p>
     </div>
     <div class="card-clean px-3 py-2 small">
@@ -43,17 +43,17 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
             <!-- Layanan cetak -->
             <div class="card-clean p-3 mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0"><i class="bi bi-printer me-1"></i> Layanan Cetak</h6>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-printer me-1"></i> Layanan Cetak (Dokumen, Foto &amp; Bingkai, Spanduk, Undangan)</h6>
                     <button type="button" class="btn btn-sm btn-outline-primary" id="btnTambahLayanan"><i class="bi bi-plus-lg"></i> Tambah Layanan</button>
                 </div>
                 <div id="listLayanan"></div>
                 <p class="text-muted small text-center my-3" id="kosongLayanan">Belum ada layanan. Klik &ldquo;Tambah Layanan&rdquo;.</p>
             </div>
 
-            <!-- Produk ATK -->
+            <!-- Produk ATK & Bingkai -->
             <div class="card-clean p-3 mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0"><i class="bi bi-bag me-1"></i> Produk / ATK</h6>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-bag me-1"></i> Produk ATK &amp; Bingkai Satuan</h6>
                     <button type="button" class="btn btn-sm btn-outline-primary" id="btnTambahProduk"><i class="bi bi-plus-lg"></i> Tambah Produk</button>
                 </div>
                 <div id="listProduk"></div>
@@ -82,7 +82,7 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
                 <label class="form-label small fw-semibold">Metode Pembayaran</label>
                 <div class="btn-group-vertical w-100 mb-3" role="group">
                     <?php
-                    $metodeOld = old('metode', 'TUNAI');
+                    $metodeOld  = old('metode', 'TUNAI');
                     $opsiMetode = ['TUNAI' => 'Tunai', 'QRIS' => 'QRIS', 'TRANSFER_BANK' => 'Transfer Bank', 'BELUM_BAYAR' => 'Belum Bayar (bayar saat ambil)'];
                     foreach ($opsiMetode as $k => $lbl): ?>
                         <input type="radio" class="btn-check" name="metode" id="m_<?= $k ?>" value="<?= $k ?>" <?= $metodeOld === $k ? 'checked' : '' ?>>
@@ -138,12 +138,13 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
 <?= $this->section('scripts') ?>
 <script>
 (function () {
-    var LAYANAN = <?= json_encode($layananJs, $jsonFlags) ?>;
-    var PRODUK  = <?= json_encode($produkJs, $jsonFlags) ?>;
-    var HARGA_PRINT = <?= (float) $hargaPrint ?>;
-    var BATAS_BESAR = <?= (int) (new \App\Libraries\AntreanService())->batasBesar() ?>;
-    var OLD_LAYANAN = <?= json_encode($oldLayanan, $jsonFlags) ?>;
-    var OLD_PRODUK  = <?= json_encode($oldProduk, $jsonFlags) ?>;
+    var LAYANAN       = <?= json_encode($layananJs, $jsonFlags) ?>;
+    var PRODUK        = <?= json_encode($produkJs, $jsonFlags) ?>;
+    var PRICING_RULES = <?= json_encode($pricingRules ?? [], $jsonFlags) ?>;
+    var HARGA_PRINT   = <?= (float) $hargaPrint ?>;
+    var BATAS_BESAR   = <?= (int) (new \App\Libraries\AntreanService())->batasBesar() ?>;
+    var OLD_LAYANAN   = <?= json_encode($oldLayanan, $jsonFlags) ?>;
+    var OLD_PRODUK    = <?= json_encode($oldProduk, $jsonFlags) ?>;
 
     var listLayanan = document.getElementById('listLayanan');
     var listProduk  = document.getElementById('listProduk');
@@ -169,7 +170,7 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
         row.className = 'border rounded-3 p-3 mb-3 row-layanan';
         row.dataset.i = i;
         var opts = '<option value="">-- Pilih layanan --</option>' + LAYANAN.map(function (l) {
-            return '<option value="' + l.id + '">' + esc(l.nama) + ' (' + rupiah(l.harga) + '/' + esc(l.satuan) + ')</option>';
+            return '<option value="' + l.id + '">' + esc(l.nama) + ' (mulai ' + rupiah(l.harga) + '/' + esc(l.satuan) + ')</option>';
         }).join('');
         row.innerHTML =
             '<div class="d-flex gap-2 mb-2">' +
@@ -195,22 +196,59 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
         lama = lama || {};
         if (!l) { box.innerHTML = ''; return; }
 
+        var kode = (l.kode || '').toUpperCase();
         var h = '<div class="row g-2">';
-        h += '<div class="col-12"><input type="text" name="layanan[' + i + '][judul_pekerjaan]" class="form-control form-control-sm" placeholder="Judul pekerjaan (mis. Skripsi Bab 1-3)" value="' + esc(lama.judul_pekerjaan || '') + '"></div>';
-        if (l.dimensi) {
-            h += '<div class="col-4"><label class="form-label small mb-0">Panjang (cm)</label><input type="number" min="1" step="any" name="layanan[' + i + '][panjang_cm]" class="form-control form-control-sm in-hitung in-p" value="' + esc(lama.panjang_cm || '') + '" required></div>';
-            h += '<div class="col-4"><label class="form-label small mb-0">Lebar (cm)</label><input type="number" min="1" step="any" name="layanan[' + i + '][lebar_cm]" class="form-control form-control-sm in-hitung in-l" value="' + esc(lama.lebar_cm || '') + '" required></div>';
+        h += '<div class="col-12"><input type="text" name="layanan[' + i + '][judul_pekerjaan]" class="form-control form-control-sm" placeholder="Judul pekerjaan (mis. Cetak Foto Wisuda / Skripsi)" value="' + esc(lama.judul_pekerjaan || '') + '"></div>';
+
+        // Dropdown Ukuran Standar Indonesia sesuai layanan
+        if (kode.indexOf('FTO') === 0 && PRICING_RULES.foto) {
+            var fotoKeys = Object.keys(PRICING_RULES.foto).filter(function (k) {
+                return kode !== 'FTO-BKG' || PRICING_RULES.foto[k].bisa_bingkai;
+            });
+            h += '<div class="col-md-8"><label class="form-label small mb-0">Ukuran Foto + Bingkai</label><select name="layanan[' + i + '][ukuran]" class="form-select form-select-sm in-hitung in-ukuran">';
+            fotoKeys.forEach(function (k) {
+                var info = PRICING_RULES.foto[k];
+                var hargaUnit = kode === 'FTO-BKG' ? (info.harga_foto + info.harga_bingkai) : info.harga_foto;
+                var sel = (lama.ukuran || '4R') === k ? ' selected' : '';
+                h += '<option value="' + esc(k) + '"' + sel + '>' + esc(info.label) + ' — ' + rupiah(hargaUnit) + '</option>';
+            });
+            h += '</select></div>';
+            h += '<div class="col-md-4"><label class="form-label small mb-0">Jumlah (' + esc(l.satuan) + ')</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 1) + '" required></div>';
+        } else if (kode.indexOf('PRT') === 0 && PRICING_RULES.dokumen) {
+            h += '<div class="col-md-4"><label class="form-label small mb-0">Ukuran Kertas</label><select name="layanan[' + i + '][ukuran]" class="form-select form-select-sm in-hitung in-ukuran">';
+            Object.keys(PRICING_RULES.dokumen).forEach(function (k) {
+                var info = PRICING_RULES.dokumen[k];
+                var sel = (lama.ukuran || 'A4') === k ? ' selected' : '';
+                h += '<option value="' + esc(k) + '"' + sel + '>' + esc(info.label) + '</option>';
+            });
+            h += '</select></div>';
+            h += '<div class="col-md-4"><label class="form-label small mb-0">Warna</label><select name="layanan[' + i + '][warna_cetak]" class="form-select form-select-sm in-hitung in-warna">' +
+                 '<option value="Hitam Putih">Hitam Putih</option><option value="Berwarna"' + (lama.warna_cetak === 'Berwarna' ? ' selected' : '') + '>Full Color</option></select></div>';
+            h += '<div class="col-md-2"><label class="form-label small mb-0">Halaman</label><input type="number" min="1" name="layanan[' + i + '][jumlah_halaman]" class="form-control form-control-sm in-hitung in-h" value="' + esc(lama.jumlah_halaman || 1) + '" required></div>';
+            h += '<div class="col-md-2"><label class="form-label small mb-0">Salinan</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 1) + '" required></div>';
+        } else if (kode.indexOf('UND') === 0 && PRICING_RULES.undangan) {
+            h += '<div class="col-md-8"><label class="form-label small mb-0">Ukuran Undangan</label><select name="layanan[' + i + '][ukuran]" class="form-select form-select-sm in-hitung in-ukuran">';
+            Object.keys(PRICING_RULES.undangan).forEach(function (k) {
+                var info = PRICING_RULES.undangan[k];
+                var sel = (lama.ukuran || 'A5') === k ? ' selected' : '';
+                h += '<option value="' + esc(k) + '"' + sel + '>' + esc(info.label) + ' — ' + rupiah(info.harga) + '/lbr</option>';
+            });
+            h += '</select></div>';
+            h += '<div class="col-md-4"><label class="form-label small mb-0">Jumlah (lembar)</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 100) + '" required></div>';
+        } else if (l.dimensi) {
+            h += '<div class="col-4"><label class="form-label small mb-0">Panjang (cm)</label><input type="number" min="10" step="any" name="layanan[' + i + '][panjang_cm]" class="form-control form-control-sm in-hitung in-p" value="' + esc(lama.panjang_cm || (kode.indexOf('BNR') === 0 ? 160 : 200)) + '" required></div>';
+            h += '<div class="col-4"><label class="form-label small mb-0">Lebar (cm)</label><input type="number" min="10" step="any" name="layanan[' + i + '][lebar_cm]" class="form-control form-control-sm in-hitung in-l" value="' + esc(lama.lebar_cm || (kode.indexOf('BNR') === 0 ? 60 : 100)) + '" required></div>';
             h += '<div class="col-4"><label class="form-label small mb-0">Jumlah</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 1) + '" required></div>';
-        } else if (l.file) {
-            h += '<div class="col-6"><label class="form-label small mb-0">Jumlah halaman</label><input type="number" min="1" name="layanan[' + i + '][jumlah_halaman]" class="form-control form-control-sm in-hitung in-h" value="' + esc(lama.jumlah_halaman || 1) + '" required></div>';
-            h += '<div class="col-6"><label class="form-label small mb-0">' + (l.satuan === 'jilid' ? 'Jumlah jilid' : 'Jumlah salinan') + '</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 1) + '" required></div>';
         } else {
             h += '<div class="col-6"><label class="form-label small mb-0">Jumlah (' + esc(l.satuan) + ')</label><input type="number" min="1" name="layanan[' + i + '][jumlah_salinan]" class="form-control form-control-sm in-hitung in-s" value="' + esc(lama.jumlah_salinan || 1) + '" required></div>';
         }
 
-        // Opsi dikelompokkan per grup
+        // Opsi tambahan (kecuali grup Ukuran Foto karena sudah di dropdown utama)
         var grup = {};
-        l.opsi.forEach(function (o) { (grup[o.grup] = grup[o.grup] || []).push(o); });
+        l.opsi.forEach(function (o) {
+            if (kode.indexOf('FTO') === 0 && (o.grup || '').toLowerCase().indexOf('ukuran') >= 0) return;
+            (grup[o.grup] = grup[o.grup] || []).push(o);
+        });
         var lamaOpsi = (lama.opsi || []).map(String);
         Object.keys(grup).forEach(function (g) {
             var wajib = grup[g].some(function (o) { return o.wajib; });
@@ -219,7 +257,7 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
                  '<option value="">' + (wajib ? '-- pilih --' : 'Tanpa ' + esc(g)) + '</option>' +
                  grup[g].map(function (o) {
                     var sel = lamaOpsi.indexOf(String(o.id)) >= 0 ? ' selected' : '';
-                    return '<option value="' + o.id + '" data-tipe="' + esc(o.tipe) + '" data-harga="' + o.harga + '"' + sel + '>' + esc(o.nama) + ' (+' + rupiah(o.harga) + (o.tipe === 'PER_UNIT' ? '/unit' : '') + ')</option>';
+                    return '<option value="' + o.id + '" data-nama="' + esc(o.nama) + '" data-grup="' + esc(o.grup) + '" data-tipe="' + esc(o.tipe) + '" data-harga="' + o.harga + '"' + sel + '>' + esc(o.nama) + '</option>';
                  }).join('') +
                  '</select></div>';
         });
@@ -237,25 +275,73 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
     function hitungLayanan(row) {
         var l = cariLayanan(row.querySelector('.sel-layanan').value);
         if (!l) return 0;
+        var kode = (l.kode || '').toUpperCase();
         var salinan = Math.max(1, parseInt(num(row.querySelector('.in-s'))) || 1);
         var hal = row.querySelector('.in-h') ? Math.max(1, parseInt(num(row.querySelector('.in-h'))) || 1) : 1;
-        var base, kuant;
-        if (l.dimensi) {
-            var luas = Math.round((num(row.querySelector('.in-p')) * num(row.querySelector('.in-l')) / 10000) * 100) / 100;
-            kuant = luas * salinan;
-            base = l.harga * kuant;
-        } else if (l.satuan === 'jilid') {
+        var ukEl = row.querySelector('.in-ukuran');
+        var uk = ukEl ? ukEl.value : '';
+        var base = 0, kuant = salinan;
+
+        if (kode.indexOf('FTO') === 0 && PRICING_RULES.foto && PRICING_RULES.foto[uk]) {
+            var fInfo = PRICING_RULES.foto[uk];
+            var unitHarga = kode === 'FTO-BKG' ? (fInfo.harga_foto + fInfo.harga_bingkai) : fInfo.harga_foto;
             kuant = salinan;
-            base = salinan * (l.harga + hal * HARGA_PRINT);
+            base = unitHarga * kuant;
+        } else if (kode.indexOf('PRT') === 0 && PRICING_RULES.dokumen && PRICING_RULES.dokumen[uk]) {
+            var dInfo = PRICING_RULES.dokumen[uk];
+            var warnaEl = row.querySelector('.in-warna');
+            var isColor = warnaEl && warnaEl.value.toLowerCase().indexOf('warna') >= 0;
+            var tarif = isColor ? dInfo.harga_warna : dInfo.harga_bw;
+            if (l.satuan === 'jilid') {
+                kuant = salinan;
+                base = salinan * (l.harga + hal * tarif);
+            } else {
+                kuant = hal * salinan;
+                base = tarif * kuant;
+            }
+        } else if (kode.indexOf('UND') === 0 && PRICING_RULES.undangan && PRICING_RULES.undangan[uk]) {
+            var uHarga = PRICING_RULES.undangan[uk].harga;
+            kuant = salinan;
+            if (kuant >= 500) uHarga = Math.round(uHarga * 0.85);
+            else if (kuant >= 300) uHarga = Math.round(uHarga * 0.90);
+            base = uHarga * kuant;
+        } else if (l.dimensi) {
+            var p = Math.max(10, num(row.querySelector('.in-p')));
+            var lb = Math.max(10, num(row.querySelector('.in-l')));
+            var presetKey = Math.round(Math.min(p, lb)) + 'x' + Math.round(Math.max(p, lb));
+            if (kode.indexOf('BNR') === 0 && PRICING_RULES.banner && PRICING_RULES.banner[presetKey]) {
+                kuant = salinan;
+                base = PRICING_RULES.banner[presetKey].harga * salinan;
+            } else {
+                var luas = Math.max(0.5, (p * lb) / 10000);
+                kuant = luas * salinan;
+                base = l.harga * kuant;
+            }
         } else {
             kuant = hal * salinan;
             base = l.harga * kuant;
         }
+
+        // Opsi tambahan (bingkai dinamis menyesuaikan ukuran foto)
         var opsi = 0;
         row.querySelectorAll('.in-opsi').forEach(function (s) {
             var o = s.options[s.selectedIndex];
             if (o && o.value) {
                 var h = parseFloat(o.dataset.harga) || 0;
+                var nm = (o.dataset.nama || '').toLowerCase();
+                if (kode.indexOf('FTO') === 0 && nm.indexOf('bingkai') >= 0 && PRICING_RULES.foto && PRICING_RULES.foto[uk]) {
+                    var bf = PRICING_RULES.foto[uk].harga_bingkai || 22000;
+                    if (nm.indexOf('tanpa') >= 0) h = 0;
+                    else if (kode === 'FTO-BKG') {
+                        if (nm.indexOf('minimalis') >= 0) h = 0;
+                        else if (nm.indexOf('kayu') >= 0 || nm.indexOf('estetik') >= 0) h = Math.round(bf * 0.45 / 100) * 100;
+                        else if (nm.indexOf('ukir') >= 0 || nm.indexOf('gold') >= 0) h = Math.round(bf * 0.70 / 100) * 100;
+                    } else {
+                        if (nm.indexOf('kayu') >= 0 || nm.indexOf('estetik') >= 0) h = Math.round(bf * 1.45 / 100) * 100;
+                        else if (nm.indexOf('ukir') >= 0 || nm.indexOf('gold') >= 0) h = Math.round(bf * 1.70 / 100) * 100;
+                        else h = bf;
+                    }
+                }
                 opsi += o.dataset.tipe === 'PER_UNIT' ? h * kuant : h * salinan;
             }
         });
@@ -314,7 +400,6 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
         document.getElementById('kosongLayanan').style.display = document.querySelectorAll('.row-layanan').length ? 'none' : '';
         document.getElementById('kosongProduk').style.display = document.querySelectorAll('.row-produk').length ? 'none' : '';
 
-        // Jalur antrean (pratinjau)
         var info = document.getElementById('infoJalur');
         if (durasi > 0) {
             var besar = durasi > BATAS_BESAR;
@@ -327,7 +412,6 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
             info.style.display = 'none';
         }
 
-        // Kembalian + tombol uang cepat
         var tunai = document.getElementById('m_TUNAI').checked;
         document.getElementById('blokTunai').style.display = tunai ? '' : 'none';
         var uang = parseFloat(document.getElementById('uangDiterima').value) || 0;
@@ -368,7 +452,6 @@ $jsonFlags  = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON
         }
     });
 
-    // Pulihkan isian bila validasi server gagal
     OLD_LAYANAN.forEach(function (l) { tambahLayanan(l); });
     OLD_PRODUK.forEach(function (p) { tambahProduk(p); });
     if (!OLD_LAYANAN.length && !OLD_PRODUK.length) tambahLayanan();

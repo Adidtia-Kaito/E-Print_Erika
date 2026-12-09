@@ -46,9 +46,16 @@ $routes->group('admin', function ($routes) use ($semua, $staf, $owner, $kasirOn)
     $routes->post('antrean/update-status', 'Admin\OperasionalController::updateStatusAntrean', $semua);
     $routes->post('antrean/pengaturan', 'Admin\OperasionalController::simpanPengaturanAntrean', $staf);
 
-    // A5 - Layanan & Opsi, A7 - Promo, A6 - Inventori, A8 - Pembelian
+    // A5 - Layanan & Opsi, Template Desain, A7 - Promo, A6 - Inventori, A8 - Pembelian
     $routes->get('layanan', 'Admin\KatalogInventoriController::layanan', $staf);
     $routes->post('layanan/store', 'Admin\KatalogInventoriController::storeLayanan', $staf);
+    $routes->post('layanan/store-opsi', 'Admin\KatalogInventoriController::storeOpsi', $staf);
+
+    // Template Desain (upload gambar dari admin -> tampil di pelanggan)
+    $routes->get('template', 'Admin\KatalogInventoriController::template', $staf);
+    $routes->post('template/store', 'Admin\KatalogInventoriController::storeTemplate', $staf);
+    $routes->post('template/toggle/(:num)', 'Admin\KatalogInventoriController::toggleTemplate/$1', $staf);
+    $routes->post('template/delete/(:num)', 'Admin\KatalogInventoriController::deleteTemplate/$1', $staf);
 
     $routes->get('promo', 'Admin\KatalogInventoriController::promo', $staf);
     $routes->post('promo/store', 'Admin\KatalogInventoriController::storePromo', $staf);
@@ -56,6 +63,7 @@ $routes->group('admin', function ($routes) use ($semua, $staf, $owner, $kasirOn)
 
     $routes->get('inventori', 'Admin\KatalogInventoriController::inventori', $staf);
     $routes->post('inventori/store-bahan', 'Admin\KatalogInventoriController::storeBahan', $staf);
+    $routes->post('inventori/store-produk', 'Admin\KatalogInventoriController::storeProduk', $staf);
     $routes->post('inventori/penyesuaian', 'Admin\KatalogInventoriController::penyesuaianStok', $staf);
     $routes->post('inventori/pemakaian', 'Admin\KatalogInventoriController::catatPemakaianBahan', $staf);
 
@@ -68,11 +76,11 @@ $routes->group('admin', function ($routes) use ($semua, $staf, $owner, $kasirOn)
     $routes->post('pembayaran/konfirmasi', 'Admin\OperasionalController::konfirmasiPembayaran', $staf);
 
     // A10 & A11 - Khusus Owner
-    $routes->get('laporan', 'Admin\OwnerController::laporan', ['filter' => 'adminauth:OWNER']);
-    $routes->get('laporan/export/(:segment)', 'Admin\OwnerController::exportLaporan/$1', ['filter' => 'adminauth:OWNER']);
-    $routes->get('pengguna', 'Admin\OwnerController::pengguna', ['filter' => 'adminauth:OWNER']);
-    $routes->post('pengguna/store-admin', 'Admin\OwnerController::storeAdmin', ['filter' => 'adminauth:OWNER']);
-    $routes->post('pengguna/toggle-status/(:num)', 'Admin\OwnerController::toggleStatusAdmin/$1', ['filter' => 'adminauth:OWNER']);
+    $routes->get('laporan', 'Admin\OwnerController::laporan', $owner);
+    $routes->get('laporan/export/(:segment)', 'Admin\OwnerController::exportLaporan/$1', $owner);
+    $routes->get('pengguna', 'Admin\OwnerController::pengguna', $owner);
+    $routes->post('pengguna/store-admin', 'Admin\OwnerController::storeAdmin', $owner);
+    $routes->post('pengguna/toggle-status/(:num)', 'Admin\OwnerController::toggleStatusAdmin/$1', $owner);
 });
 
 // ============================================================
@@ -103,6 +111,6 @@ $routes->group('api/pelanggan', ['filter' => 'jwtpelanggan'], static function ($
     $routes->post('pesanan/(:num)/revisi-file', 'Api\Pelanggan\PesananController::revisiFile/$1');
     $routes->post('pesanan/(:num)/komplain', 'Api\Pelanggan\PesananController::komplain/$1');
 
-    //Checkout routes (protected by JWT)
+    // Checkout routes (protected by JWT)
     $routes->post('pesanan/(:num)/bayar', 'Api\Pelanggan\PembayaranController::token/$1');
 });

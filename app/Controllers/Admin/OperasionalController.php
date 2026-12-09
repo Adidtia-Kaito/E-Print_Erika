@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Libraries\AntreanService;
+use App\Libraries\StokService;
 
 class OperasionalController extends BaseController
 {
@@ -36,12 +37,12 @@ class OperasionalController extends BaseController
         $pesananList = $builder->orderBy('p.waktu_pesan', 'DESC')->get()->getResultArray();
 
         return view('admin/pesanan', [
-            'title'       => 'Pesanan',
-            'activeMenu'  => 'pesanan',
-            'pesananList' => $pesananList,
-            'keyword'     => $keyword,
-            'statusFilter'=> $status ?: 'SEMUA',
-            'tipeFilter'  => $tipe ?: 'SEMUA',
+            'title'        => 'Pesanan',
+            'activeMenu'   => 'pesanan',
+            'pesananList'  => $pesananList,
+            'keyword'      => $keyword,
+            'statusFilter' => $status ?: 'SEMUA',
+            'tipeFilter'   => $tipe ?: 'SEMUA',
         ]);
     }
 
@@ -55,10 +56,12 @@ class OperasionalController extends BaseController
             return redirect()->back()->with('error', 'Status pesanan tidak valid.');
         }
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
+        $idAdmin = (int) session()->get('id_admin');
+
         $db->table('pesanan')->where('id_pesanan', $idPesanan)->update([
             'status_pesanan' => $status,
-            'id_admin'       => session()->get('id_admin'),
+            'id_admin'       => $idAdmin,
             'waktu_siap'     => $status === 'SIAP_DIAMBIL' ? date('Y-m-d H:i:s') : null,
             'waktu_diambil'  => $status === 'SELESAI' ? date('Y-m-d H:i:s') : null,
         ]);
@@ -72,6 +75,10 @@ class OperasionalController extends BaseController
                 $a    = $db->table('antrean')->where('id_antrean', $id)->get()->getRowArray();
                 $info = ' Masuk ' . ($a['jenis_antrean'] === 'BESAR' ? 'Antrean Besar' : 'Antrean Reguler') . ' (' . $a['nomor_antrean'] . ').';
             }
+        } elseif ($status === 'DIBATALKAN') {
+            // Kembalikan stok produk & bahan baku secara otomatis saat pesanan dibatalkan
+            (new StokService($db))->kembalikanStokPesananDibatalkan($idPesanan, $idAdmin);
+            $info = ' Stok barang & bahan terkait telah dikembalikan.';
         }
 
         return redirect()->back()->with('success', 'Status pesanan berhasil diperbarui.' . $info);
@@ -82,13 +89,13 @@ class OperasionalController extends BaseController
         $svc = new AntreanService();
 
         return view('admin/antrean', [
-            'title'         => 'Antrean Produksi',
-            'activeMenu'    => 'antrean',
-            'batasBesar'    => $svc->batasBesar(),
-            'antreanReguler'=> $svc->daftarJalur('REGULER'),
-            'antreanBesar'  => $svc->daftarJalur('BESAR'),
-            'riwayatReguler'=> $svc->riwayatJalur('REGULER'),
-            'riwayatBesar'  => $svc->riwayatJalur('BESAR'),
+            'title'          => 'Antrean Produksi',
+            'activeMenu'     => 'antrean',
+            'batasBesar'     => $svc->batasBesar(),
+            'antreanReguler' => $svc->daftarJalur('REGULER'),
+            'antreanBesar'   => $svc->daftarJalur('BESAR'),
+            'riwayatReguler' => $svc->riwayatJalur('REGULER'),
+            'riwayatBesar'   => $svc->riwayatJalur('BESAR'),
         ]);
     }
 

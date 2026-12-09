@@ -9,21 +9,23 @@ use App\Models\DetailPesananProdukModel;
 use App\Models\PelangganModel;
 use App\Models\PembayaranModel;
 use App\Models\PesananModel;
-use Midtrans\Config as MidtransConfig;
-use Midtrans\Snap;
 
 class PembayaranController extends BaseController
 {
     protected PesananModel $pesananModel;
     protected PembayaranModel $pembayaranModel;
+    protected bool $midtransAvailable = false;
 
     public function __construct()
     {
-        $cfg = config('Midtrans');
-        MidtransConfig::$serverKey    = $cfg->serverKey;
-        MidtransConfig::$isProduction = $cfg->isProduction;
-        MidtransConfig::$isSanitized  = $cfg->isSanitized;
-        MidtransConfig::$is3ds        = $cfg->is3ds;
+        if (class_exists(\Midtrans\Config::class) && class_exists(\Midtrans\Snap::class)) {
+            $cfg                               = config('Midtrans');
+            \Midtrans\Config::$serverKey       = $cfg->serverKey;
+            \Midtrans\Config::$isProduction    = $cfg->isProduction;
+            \Midtrans\Config::$isSanitized     = $cfg->isSanitized;
+            \Midtrans\Config::$is3ds           = $cfg->is3ds;
+            $this->midtransAvailable           = true;
+        }
 
         $this->pesananModel    = new PesananModel();
         $this->pembayaranModel = new PembayaranModel();
@@ -35,6 +37,15 @@ class PembayaranController extends BaseController
      */
     public function token(int $idPesanan)
     {
+        if (! $this->midtransAvailable) {
+            return $this->json(
+                false,
+                'Gateway Midtrans belum terpasang (jalankan "composer require midtrans/midtrans-php"). Silakan gunakan metode bayar di toko / konfirmasi admin.',
+                null,
+                503
+            );
+        }
+
         // id pelanggan SELALU dari JWT, bukan dari input request
         $idPelanggan = JwtPelangganFilter::getIdPelanggan();
 
@@ -100,12 +111,12 @@ class PembayaranController extends BaseController
         ];
 
         try {
-            $snap = Snap::createTransaction($params); // berisi token & redirect_url
+            $snap = \Midtrans\Snap::createTransaction($params); // berisi token & redirect_url
 
             $this->pembayaranModel->insert([
                 'id_pesanan'        => $idPesanan,
                 'order_id_gateway'  => $orderId,
-                'metode_pembayaran' => 'QRIS', // placeholder, diperbarui oleh webhook sesuai pilihan pelanggan
+                'metode_pembayaran' => 'QRIS',
                 'jumlah_tagihan'    => $total,
                 'jumlah_dibayar'    => 0,
                 'status_pembayaran' => 'MENUNGGU_VERIFIKASI',
@@ -129,8 +140,7 @@ class PembayaranController extends BaseController
     }
 
     /**
-     * Rincian item Midtrans dari tabel detail. Total item dijamin sama dengan gross_amount
-     * (selisih akibat diskon/biaya gateway dimasukkan sebagai satu baris penyesuaian).
+     * Rincian item Midtrans dari tabel detail. Total item dijamin sama dengan gross_amount.
      */
     private function buildItems(int $idPesanan, int $total): array
     {
@@ -158,7 +168,7 @@ class PembayaranController extends BaseController
         if ($selisih !== 0) {
             $items[] = [
                 'id'       => 'ADJ',
-                'price'    => $selisih, // negatif = diskon, positif = biaya tambahan
+                'price'    => $selisih,
                 'quantity' => 1,
                 'name'     => $selisih < 0 ? 'Diskon' : 'Biaya layanan',
             ];

@@ -38,15 +38,56 @@ class DashboardController extends BaseController
             ->get()
             ->getResultArray();
 
-        $chart7HariLabel = ['Kam', 'Jum', 'Sab', 'Min', 'Sen', 'Sel', 'Rab'];
-        $chart7HariData  = [2.6, 3.1, 3.9, 1.2, 2.8, 3.4, 3.2];
+        // Grafik omzet 7 hari terakhir (dalam juta Rp) secara dinamis dari DB
+        $namaHari        = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $chart7HariLabel = [];
+        $chart7HariData  = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $ts  = strtotime("-{$i} days");
+            $tgl = date('Y-m-d', $ts);
+            $chart7HariLabel[] = $namaHari[(int) date('w', $ts)] . ' ' . date('d/m', $ts);
 
-        $layananStats = [
-            ['nama' => 'Print Dokumen & Jilid', 'persen' => 42, 'warna' => '#312E81'],
-            ['nama' => 'Cetak Spanduk',         'persen' => 24, 'warna' => '#EC4899'],
-            ['nama' => 'Cetak Undangan',        'persen' => 19, 'warna' => '#06B6D4'],
-            ['nama' => 'Cetak Banner',          'persen' => 15, 'warna' => '#F59E0B'],
-        ];
+            $row = $db->table('pesanan')
+                ->selectSum('total_bayar')
+                ->where('status_pembayaran', 'LUNAS')
+                ->where('waktu_pesan >=', $tgl . ' 00:00:00')
+                ->where('waktu_pesan <=', $tgl . ' 23:59:59')
+                ->get()
+                ->getRowArray();
+
+            $chart7HariData[] = round(((float) ($row['total_bayar'] ?? 0)) / 1000000, 2);
+        }
+
+        // Statistik layanan terlaris dari DB
+        $topLayanan = $db->table('detail_pesanan_layanan d')
+            ->select('l.nama_layanan, COUNT(d.id_detail_layanan) AS total_item')
+            ->join('layanan l', 'l.id_layanan = d.id_layanan', 'left')
+            ->groupBy('d.id_layanan')
+            ->orderBy('total_item', 'DESC')
+            ->limit(5)
+            ->get()
+            ->getResultArray();
+
+        $warnaPalette = ['#312E81', '#EC4899', '#06B6D4', '#F59E0B', '#10B981'];
+        $totalItemAll = array_sum(array_column($topLayanan, 'total_item'));
+        $layananStats = [];
+        if ($totalItemAll > 0) {
+            foreach ($topLayanan as $idx => $tl) {
+                $layananStats[] = [
+                    'nama'   => $tl['nama_layanan'] ?? 'Layanan',
+                    'persen' => (int) round(((int) $tl['total_item'] / $totalItemAll) * 100),
+                    'warna'  => $warnaPalette[$idx % count($warnaPalette)],
+                ];
+            }
+        } else {
+            $layananStats = [
+                ['nama' => 'Print Dokumen & Jilid', 'persen' => 35, 'warna' => '#312E81'],
+                ['nama' => 'Cetak Foto & Bingkai',  'persen' => 25, 'warna' => '#10B981'],
+                ['nama' => 'Cetak Spanduk',         'persen' => 20, 'warna' => '#EC4899'],
+                ['nama' => 'Cetak Undangan',        'persen' => 12, 'warna' => '#06B6D4'],
+                ['nama' => 'Cetak Banner',          'persen' => 8,  'warna' => '#F59E0B'],
+            ];
+        }
 
         return view('admin/dashboard', [
             'title'           => 'Dashboard',

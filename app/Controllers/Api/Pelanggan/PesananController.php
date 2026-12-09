@@ -3,7 +3,10 @@
 namespace App\Controllers\Api\Pelanggan;
 
 use App\Filters\JwtPelangganFilter;
+use App\Libraries\AntreanService;
 use App\Libraries\FileUploadService;
+use App\Libraries\PricingService;
+use App\Libraries\StokService;
 use App\Models\PelangganModel;
 use Config\Database;
 use RuntimeException;
@@ -40,7 +43,6 @@ class PesananController extends BaseApiController
         $catatanPelanggan = trim((string) $this->request->getPost('catatan_pelanggan'));
         $kodePromo        = trim((string) $this->request->getPost('kode_promo'));
         $bayarOnline      = $this->request->getPost('bayar_online') === '1';
-        $metodePembayaran = $bayarOnline ? 'QRIS' : 'TUNAI';
 
         if ($namaPesanan === '') {
             return $this->respondJson(false, 'Nama pesanan wajib diisi.', null, 422);
@@ -58,31 +60,34 @@ class PesananController extends BaseApiController
         $uploadedFiles = $this->request->getFileMultiple('files_layanan') ?: [];
         $uploadService = new FileUploadService();
         $db            = Database::connect();
+        $stokService   = new StokService($db);
 
         $db->transBegin();
 
         try {
             $kodePesanan = $this->generateKodePesanan($db);
             $now         = date('Y-m-d H:i:s');
+            $namaPembeli = (string) ($pelanggan['nama_lengkap'] ?? 'Pelanggan Online');
 
             $db->table('pesanan')->insert([
                 'kode_pesanan'      => $kodePesanan,
                 'diskon'            => 0.00,
                 'id_pelanggan'      => $idPelanggan,
                 'nama_pesanan'      => $namaPesanan,
+                'nama_pembeli'      => mb_substr($namaPembeli, 0, 100),
                 'tipe_pesanan'      => 'ONLINE',
                 'no_kontak'         => $pelanggan['no_wa'] ?? null,
                 'status_pesanan'    => 'MENUNGGU_KONFIRMASI',
                 'status_pembayaran' => 'BELUM_BAYAR',
                 'catatan_pelanggan' => $catatanPelanggan !== '' ? $catatanPelanggan : null,
                 'waktu_pesan'       => $now,
-                'nama_pengambil'    => $pelanggan['nama_lengkap'] ?? null,
+                'nama_pengambil'    => $namaPembeli,
             ]);
             $idPesanan = (int) $db->insertID();
 
-            $subtotalLayanan = 0.0;
-            $subtotalProduk  = 0.0;
-            $kategoriIds     = [];
+            $subtotalLayanan  = 0.0;
+            $subtotalProduk   = 0.0;
+            $kategoriIds      = [];
             $maxEstimasiMenit = 0;
 
             foreach ($itemsLayanan as $item) {
@@ -97,8 +102,8 @@ class PesananController extends BaseApiController
                     throw new RuntimeException('Layanan dengan ID ' . $idLayanan . ' tidak tersedia.');
                 }
 
-                $kategoriIds[]     = (int) $layanan['id_kategori_layanan'];
-                $maxEstimasiMenit  = max($maxEstimasiMenit, (int) $layanan['estimasi_durasi_menit']);
+                $kategoriIds[]    = (int) $layanan['id_kategori_layanan'];
+                $maxEstimasiMenit = max($maxEstimasiMenit, (int) $layanan['estimasi_durasi_menit']);
 
                 $jumlahHalaman = max(1, (int) ($item['jumlah_halaman'] ?? 1));
                 $jumlahSalinan = max(1, (int) ($item['jumlah_salinan'] ?? 1));
@@ -106,8 +111,9 @@ class PesananController extends BaseApiController
                 $lebarCm       = isset($item['lebar_cm']) && $item['lebar_cm'] !== '' ? (float) $item['lebar_cm'] : null;
                 $opsiIds       = is_array($item['opsi_ids'] ?? null) ? $item['opsi_ids'] : [];
                 $fileIndexes   = is_array($item['file_index'] ?? null) ? $item['file_index'] : [];
+                $spesifikasi   = $item['spesifikasi_tambahan'] ?? null;
 
-                // Jika file diunggah dan jumlah_halaman masih default, hitung estimasi awal lalu perbarui jika perlu
+                // Hitung harga lewat PricingService (logika program, menyesuaikan ukuran standar Indonesia)
                 $est = $this->calculateLayananEstimate(
                     $db,
                     $layanan,
@@ -115,7 +121,8 @@ class PesananController extends BaseApiController
                     $jumlahSalinan,
                     $panjangCm,
                     $lebarCm,
-                    $opsiIds
+                    $opsiIds,
+                    $spesifikasi
                 );
 
                 $db->table('detail_pesanan_layanan')->insert([
@@ -124,12 +131,12 @@ class PesananController extends BaseApiController
                     'panjang_cm'           => $panjangCm,
                     'lebar_cm'             => $lebarCm,
                     'jumlah_salinan'       => $jumlahSalinan,
-                    'harga_satuan'         => (float) $layanan['harga_dasar'],
+                    'harga_satuan'         => (float) $est['harga_satuan'],
                     'status_item'          => 'MENUNGGU',
                     'judul_pekerjaan'      => trim((string) ($item['judul_pekerjaan'] ?? $layanan['nama_layanan'])),
                     'jumlah_halaman'       => $jumlahHalaman,
-                    'sub_total'            => $est['sub_total'],
-                    'spesifikasi_tambahan' => $item['spesifikasi_tambahan'] ?? null,
+                    'sub_total'            => (float) $est['sub_total'],
+                    'spesifikasi_tambahan' => is_array($spesifikasi) ? json_encode($spesifikasi) : $spesifikasi,
                     'catatan_pekerjaan'    => $item['catatan_pekerjaan'] ?? null,
                     'kuantitas_hitung'     => (int) max(1, round((float) $est['kuantitas_hitung'])),
                 ]);
@@ -142,6 +149,17 @@ class PesananController extends BaseApiController
                         'subtotal_opsi'     => (float) $op['biaya'],
                     ]);
                 }
+
+                // Kurangi stok bahan baku otomatis (termasuk bahan bingkai jika dipilih)
+                $stokService->kurangiStokBahanDariLayanan(
+                    $idLayanan,
+                    (float) $est['kuantitas_hitung'],
+                    $jumlahSalinan,
+                    $idPesanan,
+                    $kodePesanan,
+                    null,
+                    (bool) ($est['pakai_bingkai'] ?? false)
+                );
 
                 if ((int) $layanan['butuh_file'] === 1 && empty($fileIndexes)) {
                     throw new RuntimeException('Layanan "' . $layanan['nama_layanan'] . '" wajib melampirkan berkas dokumen.');
@@ -179,12 +197,21 @@ class PesananController extends BaseApiController
                 if (! $produk) {
                     throw new RuntimeException('Produk ATK dengan ID ' . $idProduk . ' tidak ditemukan.');
                 }
-                if ((int) $produk['stok'] < $jumlah) {
-                    throw new RuntimeException('Stok produk "' . $produk['nama_produk'] . '" tidak mencukupi.');
-                }
 
-                $hargaSatuan = (float) $produk['harga_jual'];
+                // Harga produk dari logika program (PricingService)
+                $hargaSatuan = PricingService::getHargaProduk((string) $produk['sku'], (float) $produk['harga_jual']);
                 $sub         = round($hargaSatuan * $jumlah, 2);
+
+                // Kurangi stok produk secara atomik & catat mutasi_stok
+                $stokService->kurangiStokProduk(
+                    $idProduk,
+                    $jumlah,
+                    $idPesanan,
+                    $kodePesanan,
+                    $hargaSatuan,
+                    $namaPembeli,
+                    null
+                );
 
                 $db->table('detail_pesanan_produk')->insert([
                     'id_pesanan'   => $idPesanan,
@@ -226,9 +253,6 @@ class PesananController extends BaseApiController
                 'estimasi_selesai' => $estimasiSelesai,
             ]);
 
-            $pathBukti = null;
-
-            $orderIdGateway = $this->generateOrderIdGateway($db);
             if (! $bayarOnline) {
                 $db->table('pembayaran')->insert([
                     'id_pesanan'        => $idPesanan,
@@ -241,15 +265,30 @@ class PesananController extends BaseApiController
                 ]);
             }
 
-            $nomorAntrean = $this->generateNomorAntrean($db);
-            $db->table('antrean')->insert([
-                'id_pesanan'      => $idPesanan,
-                'tanggal_antrean' => date('Y-m-d'),
-                'nomor_antrean'   => $nomorAntrean,
-                'status_antrean'  => 'MENUNGGU',
-                'prioritas'       => 'NORMAL',
-                'waktu_masuk'     => $now,
-            ]);
+            // Buat antrean 2 jalur via AntreanService jika ada layanan cetak
+            $nomorAntrean = null;
+            if (! empty($itemsLayanan)) {
+                $antreanSvc = new AntreanService($db);
+                $idAntrean  = $antreanSvc->buatUntukPesanan($idPesanan, $now);
+                if ($idAntrean) {
+                    $a            = $db->table('antrean')->where('id_antrean', $idAntrean)->get()->getRowArray();
+                    $nomorAntrean = $a['nomor_antrean'] ?? null;
+                }
+            }
+            if ($nomorAntrean === null) {
+                $nomorAntrean = $this->generateNomorAntrean($db);
+                $db->table('antrean')->insert([
+                    'id_pesanan'      => $idPesanan,
+                    'tanggal_antrean' => date('Y-m-d'),
+                    'nomor_antrean'   => $nomorAntrean,
+                    'jenis_antrean'   => 'REGULER',
+                    'durasi_menit'    => 10,
+                    'estimasi_siap'   => date('Y-m-d H:i:s', strtotime('+10 minutes')),
+                    'status_antrean'  => 'MENUNGGU',
+                    'prioritas'       => 'NORMAL',
+                    'waktu_masuk'     => $now,
+                ]);
+            }
 
             if ($db->transStatus() === false) {
                 throw new RuntimeException('Transaksi database gagal disimpan.');
@@ -257,7 +296,7 @@ class PesananController extends BaseApiController
 
             $db->transCommit();
 
-            return $this->respondJson(true, 'Checkout pesanan berhasil dibuat.', [
+            return $this->respondJson(true, 'Checkout pesanan berhasil dibuat dan stok otomatis diperbarui.', [
                 'id_pesanan'    => $idPesanan,
                 'kode_pesanan'  => $kodePesanan,
                 'nomor_antrean' => $nomorAntrean,
@@ -277,15 +316,15 @@ class PesananController extends BaseApiController
         $db          = Database::connect();
 
         $rows = $db->table('pesanan p')
-        ->select('p.*, a.nomor_antrean, a.status_antrean, a.prioritas,
-            (SELECT pb.metode_pembayaran FROM pembayaran pb
-            WHERE pb.id_pesanan = p.id_pesanan
-            ORDER BY pb.id_pembayaran DESC LIMIT 1) AS metode_pembayaran', false)
-        ->join('antrean a', 'a.id_pesanan = p.id_pesanan', 'left')
-        ->where('p.id_pelanggan', $idPelanggan)
-        ->orderBy('p.waktu_pesan', 'DESC')
-        ->get()
-        ->getResultArray();
+            ->select('p.*, a.nomor_antrean, a.status_antrean, a.prioritas,
+                (SELECT pb.metode_pembayaran FROM pembayaran pb
+                WHERE pb.id_pesanan = p.id_pesanan
+                ORDER BY pb.id_pembayaran DESC LIMIT 1) AS metode_pembayaran', false)
+            ->join('antrean a', 'a.id_pesanan = p.id_pesanan', 'left')
+            ->where('p.id_pelanggan', $idPelanggan)
+            ->orderBy('p.waktu_pesan', 'DESC')
+            ->get()
+            ->getResultArray();
 
         return $this->respondJson(true, 'Daftar pesanan berhasil diambil.', $rows);
     }
@@ -384,7 +423,7 @@ class PesananController extends BaseApiController
 
         $idDetailLayanan = (int) $this->request->getPost('id_detail_layanan');
         if ($idDetailLayanan <= 0) {
-            $firstDetail = $db->table('detail_pesanan_layanan')
+            $firstDetail     = $db->table('detail_pesanan_layanan')
                 ->where('id_pesanan', $idPesanan)
                 ->orderBy('id_detail_layanan', 'ASC')
                 ->get()
@@ -418,7 +457,6 @@ class PesananController extends BaseApiController
             $uploadedMeta  = $uploadService->uploadDokumen($file);
             $now           = date('Y-m-d H:i:s');
 
-            // Soft-delete file lama pada detail layanan ini
             $db->table('file_pesanan')
                 ->where('id_detail_layanan', $idDetailLayanan)
                 ->where('dihapus_pada IS NULL', null, false)
@@ -561,9 +599,9 @@ class PesananController extends BaseApiController
 
         $lastNum = 0;
         if (! empty($row['nomor_antrean'])) {
-            $lastNum = (int) str_replace('A-', '', (string) $row['nomor_antrean']);
+            $lastNum = (int) preg_replace('/[^\d]/', '', (string) $row['nomor_antrean']);
         }
 
-        return sprintf('A-%03d', $lastNum + 1);
+        return sprintf('R-%03d', $lastNum + 1);
     }
 }

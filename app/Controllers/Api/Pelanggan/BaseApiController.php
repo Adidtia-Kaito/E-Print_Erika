@@ -3,6 +3,7 @@
 namespace App\Controllers\Api\Pelanggan;
 
 use App\Controllers\BaseController;
+use App\Libraries\PricingService;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
@@ -45,10 +46,11 @@ class BaseApiController extends BaseController
     }
 
     /**
-     * Hitung estimasi biaya layanan dan rincian opsi (dipakai bersama oleh hitungEstimasi & checkout).
+     * Hitung estimasi biaya layanan dan rincian opsi berbasis LOGIKA PROGRAM (PricingService).
      *
      * @param array<string, mixed> $layanan
      * @param list<int>            $opsiIds
+     * @param mixed                $spesifikasi
      *
      * @return array<string, mixed>
      */
@@ -59,28 +61,11 @@ class BaseApiController extends BaseController
         int $jumlahSalinan,
         ?float $panjangCm,
         ?float $lebarCm,
-        array $opsiIds
+        array $opsiIds,
+        $spesifikasi = null
     ): array {
-        $butuhDimensi = (int) ($layanan['butuh_dimensi'] ?? 0) === 1;
-        $jumlahSalinan = max(1, $jumlahSalinan);
-        $jumlahHalaman = max(1, $jumlahHalaman);
-
-        $luasM2 = null;
-        if ($butuhDimensi) {
-            $p = max(1.0, (float) ($panjangCm ?? 100));
-            $l = max(1.0, (float) ($lebarCm ?? 100));
-            $luasM2 = round(($p / 100.0) * ($l / 100.0), 4);
-            $kuantitasHitung = $luasM2 * $jumlahSalinan;
-        } else {
-            $kuantitasHitung = (float) ($jumlahHalaman * $jumlahSalinan);
-        }
-
-        $hargaDasar = (float) ($layanan['harga_dasar'] ?? 0);
-        $biayaDasar = round($hargaDasar * $kuantitasHitung, 2);
-
-        $opsiIds = array_values(array_unique(array_filter(array_map('intval', $opsiIds), static fn ($v) => $v > 0)));
-        $detailOpsi = [];
-        $biayaOpsiTotal = 0.0;
+        $opsiIds  = array_values(array_unique(array_filter(array_map('intval', $opsiIds), static fn ($v) => $v > 0)));
+        $opsiRows = [];
 
         if (! empty($opsiIds)) {
             $opsiRows = $db->table('opsi_layanan')
@@ -89,35 +74,15 @@ class BaseApiController extends BaseController
                 ->whereIn('id_opsi', $opsiIds)
                 ->get()
                 ->getResultArray();
-
-            foreach ($opsiRows as $opsi) {
-                $hargaTambahan = (float) $opsi['harga_tambahan'];
-                $subtotalOpsi  = strtoupper((string) $opsi['tipe_harga']) === 'PER_UNIT'
-                    ? round($hargaTambahan * $kuantitasHitung, 2)
-                    : round($hargaTambahan, 2);
-
-                $biayaOpsiTotal += $subtotalOpsi;
-                $detailOpsi[] = [
-                    'id_opsi'    => (int) $opsi['id_opsi'],
-                    'nama_opsi'  => $opsi['nama_opsi'],
-                    'grup_opsi'  => $opsi['grup_opsi'],
-                    'tipe_harga' => $opsi['tipe_harga'],
-                    'biaya'      => $subtotalOpsi,
-                ];
-            }
         }
 
-        $subTotal = round($biayaDasar + $biayaOpsiTotal, 2);
-
-        return [
-            'layanan'          => $layanan['nama_layanan'],
-            'kuantitas_hitung' => $kuantitasHitung,
-            'luas_m2'          => $luasM2,
-            'biaya_dasar'      => $biayaDasar,
-            'detail_opsi'      => $detailOpsi,
-            'biaya_opsi_total' => round($biayaOpsiTotal, 2),
-            'sub_total'        => $subTotal,
-        ];
+        return PricingService::hitungEstimasi($layanan, $opsiRows, [
+            'jumlah_halaman'       => $jumlahHalaman,
+            'jumlah_salinan'       => $jumlahSalinan,
+            'panjang_cm'           => $panjangCm,
+            'lebar_cm'             => $lebarCm,
+            'spesifikasi_tambahan' => $spesifikasi,
+        ]);
     }
 
     /**
@@ -168,7 +133,7 @@ class BaseApiController extends BaseController
         if (! empty($promo['id_kategori_layanan'])) {
             $kategoriIdsInt = array_map('intval', $kategoriIds);
             if (! in_array((int) $promo['id_kategori_layanan'], $kategoriIdsInt, true)) {
-                $kat = $db->table('kategori_layanan')
+                $kat     = $db->table('kategori_layanan')
                     ->where('id_kategori_layanan', (int) $promo['id_kategori_layanan'])
                     ->get()
                     ->getRowArray();
@@ -189,13 +154,13 @@ class BaseApiController extends BaseController
         }
 
         return [
-            'id_promo'          => (int) $promo['id_promo'],
-            'kode_promo'        => $promo['kode_promo'],
-            'nama_promo'        => $promo['nama_promo'],
-            'jenis_diskon'      => $promo['jenis_diskon'],
-            'nominal_diskon'    => $diskon,
-            'subtotal_sebelum'  => round($subtotal, 2),
-            'subtotal_setelah'  => round(max(0.0, $subtotal - $diskon), 2),
+            'id_promo'         => (int) $promo['id_promo'],
+            'kode_promo'       => $promo['kode_promo'],
+            'nama_promo'       => $promo['nama_promo'],
+            'jenis_diskon'     => $promo['jenis_diskon'],
+            'nominal_diskon'   => $diskon,
+            'subtotal_sebelum' => round($subtotal, 2),
+            'subtotal_setelah' => round(max(0.0, $subtotal - $diskon), 2),
         ];
     }
 }

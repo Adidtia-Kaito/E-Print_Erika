@@ -1,8 +1,8 @@
 <?php
 /**
  * Shared Dynamic Order Configurator Shell (Halaman 05 - 08)
- * Menghubungkan form dinamis berdasarkan id_layanan, upload file, dimensi, opsi_layanan,
- * dan kalkulasi real-time ke POST /api/pelanggan/hitung-estimasi.
+ * Menghubungkan form dinamis berdasarkan id_layanan, galeri template unggahan admin,
+ * upload file, dimensi, opsi_layanan, dan kalkulasi real-time ke POST /api/pelanggan/hitung-estimasi.
  */
 $pageTitle         = $pageTitle ?? 'Konfigurasi Pesanan';
 $pageSubtitle      = $pageSubtitle ?? 'Atur spesifikasi layanan cetak sesuai kebutuhan Anda.';
@@ -44,6 +44,23 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
         <!-- Kolom Kiri: Form Konfigurasi -->
         <div class="lg:col-span-8 space-y-6">
 
+            <!-- Section Galeri Template Desain dari Admin (tampil otomatis jika ada template di kategori ini) -->
+            <div id="cfg-section-template" class="hidden bg-white rounded-[20px] border border-line p-6 sm:p-7 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="w-7 h-7 rounded-lg bg-primary text-white text-[13px] font-bold flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </span>
+                        <div>
+                            <h2 class="font-bold text-[18px] text-ink">Pilih Template Desain Siap Pakai</h2>
+                            <p class="text-[13px] text-muted mt-0.5">Template resmi unggahan Percetakan Erika. Klik gambar untuk memilih, atau unggah file desain Anda sendiri.</p>
+                        </div>
+                    </div>
+                    <span id="cfg-template-selected-badge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary shrink-0"></span>
+                </div>
+                <div id="cfg-template-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+            </div>
+
             <!-- Section Upload File (Tampil untuk semua layanan; wajib/opsional sesuai layanan) -->
             <div id="cfg-section-file" class="bg-white rounded-[20px] border border-line p-6 sm:p-7 space-y-5">
                 <div class="flex items-start gap-3">
@@ -81,18 +98,18 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
                     </span>
                     <div>
                         <h2 class="font-bold text-[18px] text-ink">Ukuran &amp; Dimensi (cm)</h2>
-                        <p class="text-[13px] text-muted mt-0.5">Isi panjang dan lebar dalam sentimeter. Luas dalam m² dihitung otomatis.</p>
+                        <p class="text-[13px] text-muted mt-0.5">Isi panjang dan lebar dalam sentimeter. Luas dalam m² dan harga otomatis menyesuaikan.</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label for="cfg-panjang-cm" class="block text-[13px] font-semibold text-ink mb-1.5">Panjang (cm)</label>
-                        <input id="cfg-panjang-cm" type="number" min="1" value="<?= (int) $defaultPanjang ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
+                        <input id="cfg-panjang-cm" type="number" min="10" value="<?= (int) $defaultPanjang ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                     </div>
                     <div>
                         <label for="cfg-lebar-cm" class="block text-[13px] font-semibold text-ink mb-1.5">Lebar (cm)</label>
-                        <input id="cfg-lebar-cm" type="number" min="1" value="<?= (int) $defaultLebar ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
+                        <input id="cfg-lebar-cm" type="number" min="10" value="<?= (int) $defaultLebar ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                     </div>
                     <div>
                         <label for="cfg-luas-otomatis" class="block text-[13px] font-semibold text-ink mb-1.5">Luas (otomatis)</label>
@@ -102,7 +119,7 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
 
                 <?php if (! empty($dimensiPresets)): ?>
                     <div class="flex flex-wrap items-center gap-2 pt-1">
-                        <span class="text-[12px] font-semibold text-muted mr-1">Ukuran populer:</span>
+                        <span class="text-[12px] font-semibold text-muted mr-1">Ukuran standar Indonesia:</span>
                         <?php foreach ($dimensiPresets as [$p, $l, $label]): ?>
                             <button type="button" data-preset-dim="<?= (int) $p ?>x<?= (int) $l ?>" class="px-3.5 py-1.5 rounded-lg border border-line bg-surface hover:border-primary hover:text-primary text-[12px] font-semibold text-ink transition">
                                 <?= esc($label) ?>
@@ -119,17 +136,17 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                     </span>
                     <div>
-                        <h2 class="font-bold text-[18px] text-ink">Jumlah &amp; Identitas Pekerjaan</h2>
-                        <p class="text-[13px] text-muted mt-0.5">Setiap perubahan jumlah otomatis memperbarui estimasi biaya.</p>
+                        <h2 class="font-bold text-[18px] text-ink">Ukuran, Jumlah &amp; Identitas Pekerjaan</h2>
+                        <p class="text-[13px] text-muted mt-0.5">Setiap perubahan ukuran dan jumlah otomatis memperbarui estimasi biaya secara real-time.</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div id="cfg-field-halaman-wrap">
-                        <label for="cfg-jumlah-halaman" class="block text-[13px] font-semibold text-ink mb-1.5">Jumlah Halaman / Lembar</label>
+                        <label id="cfg-label-halaman" for="cfg-jumlah-halaman" class="block text-[13px] font-semibold text-ink mb-1.5">Jumlah Halaman / Lembar</label>
                         <input id="cfg-jumlah-halaman" type="number" min="1" value="<?= (int) ($defaultHalaman ?? 1) ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                     </div>
-                    <div>
+                    <div id="cfg-field-salinan-wrap">
                         <label for="cfg-jumlah-salinan" class="block text-[13px] font-semibold text-ink mb-1.5">Jumlah Salinan / Rangkap</label>
                         <input id="cfg-jumlah-salinan" type="number" min="1" value="<?= (int) ($defaultSalinan ?? 1) ?>" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                     </div>
@@ -149,8 +166,8 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </span>
                     <div>
-                        <h2 class="font-bold text-[18px] text-ink">Pilihan Bahan, Rangka &amp; Finishing</h2>
-                        <p class="text-[13px] text-muted mt-0.5">Opsi layanan dimuat dinamis sesuai layanan yang dipilih.</p>
+                        <h2 class="font-bold text-[18px] text-ink">Pilihan Bahan, Bingkai, Rangka &amp; Finishing</h2>
+                        <p class="text-[13px] text-muted mt-0.5">Opsi layanan dimuat dinamis dan tarif bingkai/finishing menyesuaikan ukuran yang Anda pilih.</p>
                     </div>
                 </div>
 
@@ -164,7 +181,7 @@ $extraSectionsHtml = $extraSectionsHtml ?? '';
             </div>
         </div>
 
-        <!-- Kolom Kanan: Ringkasan Pesanan Sticky (Figma 6:364) -->
+        <!-- Kolom Kanan: Ringkasan Pesanan Sticky -->
         <aside class="lg:col-span-4 lg:sticky lg:top-24">
             <div class="bg-white rounded-[20px] border border-line shadow-sm p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-line">

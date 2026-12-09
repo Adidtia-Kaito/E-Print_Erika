@@ -601,6 +601,7 @@
     // =========================================================================
     const ErikaOrderConfigurator = {
         state: {
+            katalog: null,
             layanan: null,
             kategoriLayananList: [],
             opsiIds: new Set(),
@@ -616,6 +617,7 @@
 
             try {
                 const katalog = await ErikaKatalog.load();
+                this.state.katalog = katalog;
                 const allLayanan = [];
                 (katalog.kategori_layanan || []).forEach((kat) => {
                     (kat.layanan || []).forEach((l) => allLayanan.push({ ...l, kategori: kat }));
@@ -748,11 +750,41 @@
                     this.updateLuasDisplay();
                 }
             }
+            const isUndangan = String(layanan.kode_layanan || '').toUpperCase().startsWith('UND');
+            const salinanWrap = document.getElementById('cfg-field-salinan-wrap');
+            const labelHalaman = document.getElementById('cfg-label-halaman');
+            const inputHalaman = document.getElementById('cfg-jumlah-halaman');
+            const inputSalinan = document.getElementById('cfg-jumlah-salinan');
             if (pagesFieldWrap) {
                 pagesFieldWrap.classList.toggle('hidden', needDim);
             }
+            if (salinanWrap) {
+                salinanWrap.classList.toggle('hidden', isUndangan);
+            }
+            if (isUndangan) {
+                if (labelHalaman) labelHalaman.textContent = 'Jumlah Undangan (pcs — Min. 30)';
+                if (inputHalaman) {
+                    inputHalaman.min = '30';
+                    if (Number(inputHalaman.value || 0) < 30) inputHalaman.value = '30';
+                }
+                if (inputSalinan) inputSalinan.value = '1';
+            } else {
+                if (labelHalaman) labelHalaman.textContent = 'Jumlah Halaman / Lembar';
+                if (inputHalaman) inputHalaman.min = '1';
+            }
 
-            // Render Opsi Layanan Dinamis
+            // Sinkronkan pilihan ukuran foto jika beralih antara FTO-001 dan FTO-BKG
+            this.syncFotoSizeDropdown(layanan);
+
+            // Render Galeri Template Desain yang diunggah Admin
+            this.renderTemplates(layanan);
+
+            // Render Opsi Layanan Dinamis (sembunyikan grup Ukuran Foto jika dropdown ukuran sudah ada)
+            if (document.getElementById('cfg-ukuran-foto')) {
+                Object.keys(groups).forEach((g) => {
+                    if (g.toLowerCase().includes('ukuran')) delete groups[g];
+                });
+            }
             this.renderOpsiGroups(groups);
 
             // Bind input listeners
@@ -981,6 +1013,13 @@
                 });
             });
 
+            // Bind semua spesifikasi tambahan (Ukuran Foto, Ukuran Kertas, Warna, Ukuran Undangan) agar harga update real-time
+            document.querySelectorAll('[data-spec-field]').forEach((el) => {
+                if (el.dataset.bound) return;
+                el.dataset.bound = '1';
+                el.addEventListener('change', () => this.triggerEstimasi());
+            });
+
             // Quick dimension preset chips
             document.querySelectorAll('[data-preset-dim]').forEach((chip) => {
                 if (chip.dataset.bound) return;
@@ -1019,7 +1058,8 @@
                 jumlah_salinan,
                 panjang_cm,
                 lebar_cm,
-                opsi_ids: Array.from(this.state.opsiIds)
+                opsi_ids: Array.from(this.state.opsiIds),
+                spesifikasi_tambahan: this.collectExtraSpecs()
             };
         },
 
@@ -1093,9 +1133,14 @@
             if (!rowsEl || !totalEl || !subEl) return;
 
             const lay = this.state.layanan;
+            const ukuranTag = data.label_ukuran ? ` — ${data.label_ukuran}` : '';
+            const isUnd = String(lay.kode_layanan || '').toUpperCase().startsWith('UND');
+            const qtyUnd = Math.max(30, Number(payload.jumlah_halaman || 30));
             const labelUtama = Number(lay.butuh_dimensi) === 1
-                ? `${lay.nama_layanan} (${payload.panjang_cm}×${payload.lebar_cm} cm, ${Number(data.luas_m2).toFixed(2)} m² × ${payload.jumlah_salinan})`
-                : `${lay.nama_layanan} (${payload.jumlah_halaman} hlm × ${payload.jumlah_salinan} salinan)`;
+                ? `${lay.nama_layanan}${ukuranTag} (× ${payload.jumlah_salinan})`
+                : (isUnd
+                    ? `${lay.nama_layanan}${ukuranTag} (${qtyUnd} pcs × ${formatRp(data.harga_satuan || 2500)})`
+                    : `${lay.nama_layanan}${ukuranTag} (${payload.jumlah_halaman} × ${payload.jumlah_salinan})`);
 
             let html = `
                 <div class="flex items-start justify-between gap-3 text-[13px]">
@@ -1104,6 +1149,7 @@
                 </div>`;
 
             (data.detail_opsi || []).forEach((op) => {
+                if (Number(op.biaya || 0) === 0 && (op.grup_opsi || '').toLowerCase().includes('ukuran')) return;
                 html += `
                     <div class="flex items-start justify-between gap-3 text-[13px]">
                         <span class="text-muted">${escapeHtml(op.nama_opsi)}</span>
@@ -1133,6 +1179,13 @@
             }
 
             const payload = this.getFormPayload();
+            if (String(lay.kode_layanan || '').toUpperCase().startsWith('UND') && payload.jumlah_halaman < 30) {
+                ErikaUI.toast('Minimal pemesanan cetak undangan adalah 30 pcs.', 'warning');
+                const hInp = document.getElementById('cfg-jumlah-halaman');
+                if (hInp) { hInp.value = '30'; hInp.focus(); }
+                this.triggerEstimasi();
+                return;
+            }
             const est = this.state.estimasi || this.calculateLocalFallback(lay, payload);
             const judul = document.getElementById('cfg-judul-pekerjaan')?.value.trim() || lay.nama_layanan;
             const catatan = document.getElementById('cfg-catatan')?.value.trim() || '';
@@ -1177,6 +1230,60 @@
             return Object.keys(specs).length ? JSON.stringify(specs) : null;
         },
 
+        syncFotoSizeDropdown(layanan) {
+            const sel = document.getElementById('cfg-ukuran-foto');
+            if (!sel) return;
+            const isBingkai = String(layanan.kode_layanan || '').toUpperCase() === 'FTO-BKG';
+            Array.from(sel.options).forEach((opt) => {
+                const isPas = opt.value.startsWith('PAS_');
+                opt.disabled = isBingkai && isPas;
+            });
+            if (isBingkai && sel.value.startsWith('PAS_')) {
+                sel.value = '4R';
+            }
+        },
+
+        renderTemplates(layanan) {
+            const section = document.getElementById('cfg-section-template');
+            const gallery = document.getElementById('cfg-template-gallery');
+            if (!section || !gallery) return;
+
+            const allTpl = (this.state.katalog && this.state.katalog.template_desain) || [];
+            const matched = allTpl.filter((t) => {
+                const sameKat = Number(t.id_kategori_layanan) === Number(layanan.id_kategori_layanan);
+                const sameLay = !t.id_layanan || Number(t.id_layanan) === Number(layanan.id_layanan);
+                return sameKat && sameLay;
+            });
+
+            if (matched.length === 0) {
+                section.classList.add('hidden');
+                gallery.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            gallery.innerHTML = matched.map((tpl) => {
+                const labelVal = `${tpl.nama_template} (${tpl.kode_template})`;
+                const isSelected = this.state.selectedTemplate === labelVal;
+                return `
+                    <button type="button" data-template-card
+                        onclick="ErikaOrderConfigurator.selectTemplate('${escapeHtml(labelVal)}', this)"
+                        class="group text-left rounded-xl border overflow-hidden bg-white transition ${
+                            isSelected ? 'border-primary ring-2 ring-primary/20' : 'border-line hover:border-primary/50'
+                        }">
+                        <div class="h-28 w-full bg-surface overflow-hidden">
+                            ${tpl.url_gambar
+                                ? `<img src="${escapeHtml(tpl.url_gambar)}" alt="${escapeHtml(tpl.nama_template)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`
+                                : `<div class="w-full h-full flex items-center justify-center text-muted text-[12px]">Tanpa Pratinjau</div>`}
+                        </div>
+                        <div class="p-2.5">
+                            <p class="text-[12px] font-bold text-ink truncate">${escapeHtml(tpl.nama_template)}</p>
+                            <p class="text-[10px] text-muted truncate mt-0.5">${escapeHtml(tpl.kode_template)}</p>
+                        </div>
+                    </button>`;
+            }).join('');
+        },
+
         selectTemplate(name, btn) {
             this.state.selectedTemplate = name;
             document.querySelectorAll('[data-template-card]').forEach((el) => {
@@ -1186,6 +1293,11 @@
             if (btn) {
                 btn.classList.remove('border-line');
                 btn.classList.add('border-primary', 'ring-2', 'ring-primary/20');
+            }
+            const badge = document.getElementById('cfg-template-selected-badge');
+            if (badge) {
+                badge.textContent = 'Dipilih: ' + name;
+                badge.classList.remove('hidden');
             }
         }
     };

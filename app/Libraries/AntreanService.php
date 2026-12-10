@@ -172,10 +172,13 @@ class AntreanService
 
         $jumlahDikerjakan = count($rows) - count($fifo);
 
+        $ringkasan = self::ringkasanItemByPesanan($this->db, array_column($rows, 'id_pesanan'));
+
         $nomor = 0;
         foreach ($rows as &$r) {
-            $r['urutan']    = ++$nomor;
-            $r['dimajukan'] = false;
+            $r['urutan']         = ++$nomor;
+            $r['dimajukan']      = false;
+            $r['item_ringkasan'] = $ringkasan[(int) $r['id_pesanan']] ?? null;
             if (in_array($r['status_antrean'], ['MENUNGGU', 'SUDAH_DIBAYAR'], true)) {
                 $posisiBaru     = $nomor - 1 - $jumlahDikerjakan;
                 $r['dimajukan'] = $posisiBaru < $posisiFifo[$r['id_antrean']];
@@ -189,7 +192,7 @@ class AntreanService
     /** Antrean yang sudah selesai dikerjakan (siap diambil / selesai) untuk satu jalur. */
     public function riwayatJalur(string $jenis, int $limit = 10): array
     {
-        return $this->db->table('antrean a')
+        $rows = $this->db->table('antrean a')
             ->select('a.*, p.kode_pesanan, p.nama_pesanan, p.nama_pembeli, pl.nama_lengkap AS nama_pelanggan')
             ->join('pesanan p', 'p.id_pesanan = a.id_pesanan', 'left')
             ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
@@ -199,6 +202,89 @@ class AntreanService
             ->limit($limit)
             ->get()
             ->getResultArray();
+
+        $ringkasan = self::ringkasanItemByPesanan($this->db, array_column($rows, 'id_pesanan'));
+        foreach ($rows as &$r) {
+            $r['item_ringkasan'] = $ringkasan[(int) $r['id_pesanan']] ?? null;
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /**
+     * Ambil ringkasan jumlah layanan, jumlah produk ATK, dan daftar rincian item per id_pesanan.
+     *
+     * @param list<int|string> $idPesananList
+     * @return array<int, array{jumlah_layanan:int, total_qty_layanan:int, jumlah_produk:int, total_qty_produk:int, rincian:list<string>}>
+     */
+    public static function ringkasanItemByPesanan(BaseConnection $db, array $idPesananList): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idPesananList), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = [
+                'jumlah_layanan'    => 0,
+                'total_qty_layanan' => 0,
+                'jumlah_produk'     => 0,
+                'total_qty_produk'  => 0,
+                'rincian'           => [],
+            ];
+        }
+
+        $layananRows = $db->table('detail_pesanan_layanan d')
+            ->select('d.id_pesanan, d.judul_pekerjaan, d.jumlah_halaman, d.jumlah_salinan, d.panjang_cm, d.lebar_cm, d.kuantitas_hitung, l.nama_layanan, l.satuan_hitung')
+            ->join('layanan l', 'l.id_layanan = d.id_layanan', 'left')
+            ->whereIn('d.id_pesanan', $ids)
+            ->orderBy('d.id_detail_layanan', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($layananRows as $row) {
+            $pid     = (int) $row['id_pesanan'];
+            $salinan = max(1, (int) ($row['jumlah_salinan'] ?? 1));
+            $halaman = max(1, (int) ($row['jumlah_halaman'] ?? 1));
+            $qty     = max(1, (int) (($row['kuantitas_hitung'] ?? 0) ?: ($halaman * $salinan)));
+
+            $result[$pid]['jumlah_layanan']++;
+            $result[$pid]['total_qty_layanan'] += $qty;
+
+            $nama   = $row['nama_layanan'] ?: ($row['judul_pekerjaan'] ?: 'Layanan');
+            $satuan = $row['satuan_hitung'] ?: 'pcs';
+            $p      = (float) ($row['panjang_cm'] ?? 0);
+            $l      = (float) ($row['lebar_cm'] ?? 0);
+
+            if ($p > 0 && $l > 0) {
+                $result[$pid]['rincian'][] = sprintf('%s (%g×%g cm × %d)', $nama, $p, $l, $salinan);
+            } else {
+                $result[$pid]['rincian'][] = sprintf('%s (%d %s)', $nama, $qty, $satuan);
+            }
+        }
+
+        $produkRows = $db->table('detail_pesanan_produk d')
+            ->select('d.id_pesanan, d.jumlah, pr.nama_produk, pr.satuan')
+            ->join('produk pr', 'pr.id_produk = d.id_produk', 'left')
+            ->whereIn('d.id_pesanan', $ids)
+            ->orderBy('d.id_detail_produk', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($produkRows as $row) {
+            $pid    = (int) $row['id_pesanan'];
+            $jumlah = max(1, (int) ($row['jumlah'] ?? 1));
+            $nama   = $row['nama_produk'] ?: 'Produk ATK';
+            $satuan = $row['satuan'] ?: 'pcs';
+
+            $result[$pid]['jumlah_produk']++;
+            $result[$pid]['total_qty_produk'] += $jumlah;
+            $result[$pid]['rincian'][] = sprintf('%s × %d %s', $nama, $jumlah, $satuan);
+        }
+
+        return $result;
     }
 
     public static function formatDurasi(int $menit): string

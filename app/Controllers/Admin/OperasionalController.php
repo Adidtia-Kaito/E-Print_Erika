@@ -34,15 +34,17 @@ class OperasionalController extends BaseController
             $builder->where('p.tipe_pesanan', $tipe);
         }
 
-        $pesananList = $builder->orderBy('p.waktu_pesan', 'DESC')->get()->getResultArray();
+        $pesananList   = $builder->orderBy('p.waktu_pesan', 'DESC')->get()->getResultArray();
+        $ringkasanItem = AntreanService::ringkasanItemByPesanan($db, array_column($pesananList, 'id_pesanan'));
 
         return view('admin/pesanan', [
-            'title'        => 'Pesanan',
-            'activeMenu'   => 'pesanan',
-            'pesananList'  => $pesananList,
-            'keyword'      => $keyword,
-            'statusFilter' => $status ?: 'SEMUA',
-            'tipeFilter'   => $tipe ?: 'SEMUA',
+            'title'         => 'Pesanan',
+            'activeMenu'    => 'pesanan',
+            'pesananList'   => $pesananList,
+            'ringkasanItem' => $ringkasanItem,
+            'keyword'       => $keyword,
+            'statusFilter'  => $status ?: 'SEMUA',
+            'tipeFilter'    => $tipe ?: 'SEMUA',
         ]);
     }
 

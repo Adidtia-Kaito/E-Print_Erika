@@ -102,6 +102,7 @@ $jalur = [
                             <th style="width:50px;">#</th>
                             <th>No. Antrean</th>
                             <th>Pesanan</th>
+                            <th>Jumlah Item</th>
                             <th>Pelanggan</th>
                             <th>Masuk</th>
                             <th>Durasi</th>
@@ -127,6 +128,27 @@ $jalur = [
                                         <span class="badge bg-info-subtle text-info ms-1" title="Naik posisi karena durasinya lebih singkat">
                                             <i class="bi bi-arrow-up-short"></i>Dimajukan
                                         </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php $ri = $item['item_ringkasan'] ?? null; ?>
+                                    <?php if ($ri && ($ri['jumlah_layanan'] > 0 || $ri['jumlah_produk'] > 0)): ?>
+                                        <div class="d-flex flex-wrap gap-1 mb-1">
+                                            <?php if ($ri['jumlah_layanan'] > 0): ?>
+                                                <span class="badge bg-primary-subtle text-primary"><?= (int) $ri['jumlah_layanan'] ?> layanan (<?= (int) $ri['total_qty_layanan'] ?>)</span>
+                                            <?php endif; ?>
+                                            <?php if ($ri['jumlah_produk'] > 0): ?>
+                                                <span class="badge bg-warning-subtle text-dark"><?= (int) $ri['jumlah_produk'] ?> produk (<?= (int) $ri['total_qty_produk'] ?>)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php foreach (array_slice($ri['rincian'], 0, 3) as $line): ?>
+                                            <div class="text-muted" style="font-size:0.75rem;"><?= esc($line) ?></div>
+                                        <?php endforeach; ?>
+                                        <?php if (count($ri['rincian']) > 3): ?>
+                                            <div class="text-muted" style="font-size:0.75rem;">+<?= count($ri['rincian']) - 3 ?> lainnya</div>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
@@ -172,7 +194,16 @@ $jalur = [
                                 <?php [$lbl, $warna] = $labelStatus[$item['status_antrean']]; $aksi = $aksiBerikut($item['status_antrean']); ?>
                                 <tr>
                                     <td class="fw-bold text-primary" style="width:90px;"><?= esc($item['nomor_antrean']) ?></td>
-                                    <td><?= esc($item['nama_pesanan'] ?? $item['kode_pesanan']) ?></td>
+                                    <td>
+                                        <?= esc($item['nama_pesanan'] ?? $item['kode_pesanan']) ?>
+                                        <?php $ri = $item['item_ringkasan'] ?? null; ?>
+                                        <?php if ($ri && $ri['jumlah_layanan'] > 0): ?>
+                                            <span class="badge bg-primary-subtle text-primary ms-1"><?= (int) $ri['jumlah_layanan'] ?> layanan (<?= (int) $ri['total_qty_layanan'] ?>)</span>
+                                        <?php endif; ?>
+                                        <?php if ($ri && $ri['jumlah_produk'] > 0): ?>
+                                            <span class="badge bg-warning-subtle text-dark ms-1"><?= (int) $ri['jumlah_produk'] ?> produk (<?= (int) $ri['total_qty_produk'] ?>)</span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-muted"><?= esc($namaPembeli($item)) ?></td>
                                     <td><?= esc(\App\Libraries\AntreanService::formatDurasi((int) $item['durasi_menit'])) ?></td>
                                     <td><span class="badge bg-<?= $warna ?>-subtle text-<?= $warna ?>"><?= $lbl ?></span></td>

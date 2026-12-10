@@ -54,6 +54,7 @@
                     <th>Kode</th>
                     <th>Pelanggan</th>
                     <th>Pesanan</th>
+                    <th>Jumlah / Item</th>
                     <th>Tipe</th>
                     <th>Total</th>
                     <th>Status Pesanan</th>
@@ -64,10 +65,31 @@
             </thead>
             <tbody>
                 <?php foreach ($pesananList as $p): ?>
+                    <?php $ri = $ringkasanItem[(int) $p['id_pesanan']] ?? null; ?>
                     <tr>
                         <td class="fw-semibold"><?= esc($p['kode_pesanan']) ?></td>
                         <td><?= esc($p['nama_pelanggan'] ?? 'Walk-in') ?></td>
                         <td><?= esc($p['nama_pesanan']) ?></td>
+                        <td>
+                            <?php if ($ri && ($ri['jumlah_layanan'] > 0 || $ri['jumlah_produk'] > 0)): ?>
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    <?php if ($ri['jumlah_layanan'] > 0): ?>
+                                        <span class="badge bg-primary-subtle text-primary"><?= (int) $ri['jumlah_layanan'] ?> layanan (<?= (int) $ri['total_qty_layanan'] ?>)</span>
+                                    <?php endif; ?>
+                                    <?php if ($ri['jumlah_produk'] > 0): ?>
+                                        <span class="badge bg-warning-subtle text-dark"><?= (int) $ri['jumlah_produk'] ?> produk (<?= (int) $ri['total_qty_produk'] ?>)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <?php foreach (array_slice($ri['rincian'], 0, 3) as $line): ?>
+                                    <div class="text-muted" style="font-size:0.75rem;"><?= esc($line) ?></div>
+                                <?php endforeach; ?>
+                                <?php if (count($ri['rincian']) > 3): ?>
+                                    <div class="text-muted" style="font-size:0.75rem;">+<?= count($ri['rincian']) - 3 ?> lainnya</div>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="text-muted">-</span>
+                            <?php endif; ?>
+                        </td>
                         <td><span class="badge bg-light text-dark border"><?= esc($p['tipe_pesanan']) ?></span></td>
                         <td class="fw-semibold">Rp <?= number_format($p['total_bayar'], 0, ',', '.') ?></td>
                         <td><span class="badge bg-primary-subtle text-primary"><?= esc($p['status_pesanan']) ?></span></td>

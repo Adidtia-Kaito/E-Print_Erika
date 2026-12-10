@@ -19,8 +19,8 @@ class MidtransController extends BaseController
         MidtransConfig::$serverKey    = $cfg->serverKey;
         MidtransConfig::$isProduction = $cfg->isProduction;
 
-        $payload = $this->request->getJSON();
-        $orderId = is_object($payload) ? ($payload->order_id ?? null) : null;
+        $payload       = $this->request->getJSON();
+        $orderId       = is_object($payload) ? ($payload->order_id ?? null) : null;
         $transactionId = is_object($payload) ? ($payload->transaction_id ?? null) : null;
 
         if (! is_string($orderId) || $orderId === '' || ! is_string($transactionId) || $transactionId === '') {
@@ -103,9 +103,20 @@ class MidtransController extends BaseController
         $pembayaranModel->update($pembayaran['id_pembayaran'], $update);
 
         if ($statusPesananBayar !== null) {
-            (new PesananModel())->update($pembayaran['id_pesanan'], [
+            $pesananModel = new PesananModel();
+            $pesananData  = [
                 'status_pembayaran' => $statusPesananBayar,
-            ]);
+            ];
+
+            if ($statusBayar === 'TERKONFIRMASI') {
+                $pesananSaatIni = $pesananModel->find($pembayaran['id_pesanan']);
+
+                if ($pesananSaatIni && $pesananSaatIni['status_pesanan'] === 'MENUNGGU_KONFIRMASI') {
+                    $pesananData['status_pesanan'] = 'DIPROSES_DICETAK';
+                }
+            }
+
+            $pesananModel->update($pembayaran['id_pesanan'], $pesananData);
         }
 
         $db->transComplete();

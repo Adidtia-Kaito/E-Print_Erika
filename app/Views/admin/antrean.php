@@ -2,10 +2,11 @@
 <?= $this->section('content') ?>
 <?php
 $labelStatus = [
-    'MENUNGGU'     => ['Menunggu', 'secondary'],
-    'DIKERJAKAN'   => ['Dikerjakan', 'primary'],
-    'SIAP_DIAMBIL' => ['Siap Diambil', 'warning'],
-    'SELESAI'      => ['Selesai', 'success'],
+    'MENUNGGU'      => ['Menunggu', 'secondary'],
+    'SUDAH_DIBAYAR' => ['Sudah Dibayar', 'info'],
+    'DIKERJAKAN'    => ['Dicetak', 'primary'],
+    'SIAP_DIAMBIL'  => ['Siap Diambil', 'warning'],
+    'SELESAI'       => ['Selesai', 'success'],
 ];
 $bisaKelola = in_array(session()->get('admin_role'), ['OWNER', 'ADMIN'], true);
 
@@ -14,10 +15,11 @@ $bisaKelola = in_array(session()->get('admin_role'), ['OWNER', 'ADMIN'], true);
  */
 $aksiBerikut = static function (string $status): ?array {
     return match ($status) {
-        'MENUNGGU'     => ['DIKERJAKAN', 'Mulai', 'btn-primary-erika'],
-        'DIKERJAKAN'   => ['SIAP_DIAMBIL', 'Siap Diambil', 'btn-warning'],
-        'SIAP_DIAMBIL' => ['SELESAI', 'Selesai', 'btn-success'],
-        default        => null,
+        'MENUNGGU'      => ['DIKERJAKAN', 'Siap', 'btn-outline-primary'],
+        'SUDAH_DIBAYAR' => ['DIKERJAKAN', 'Siap', 'btn-primary-erika'],
+        'DIKERJAKAN'    => ['SIAP_DIAMBIL', 'Siap Diambil', 'btn-warning'],
+        'SIAP_DIAMBIL'  => ['SELESAI', 'Selesai', 'btn-success'],
+        default         => null,
     };
 };
 

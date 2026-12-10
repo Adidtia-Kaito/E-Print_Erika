@@ -26,6 +26,7 @@
             <select name="status" class="form-select form-select-sm">
                 <option value="SEMUA" <?= $statusFilter === 'SEMUA' ? 'selected' : '' ?>>Semua Status</option>
                 <option value="MENUNGGU_KONFIRMASI" <?= $statusFilter === 'MENUNGGU_KONFIRMASI' ? 'selected' : '' ?>>Menunggu Konfirmasi</option>
+                <option value="SUDAH_DIBAYAR" <?= $statusFilter === 'SUDAH_DIBAYAR' ? 'selected' : '' ?>>Sudah Dibayar</option>
                 <option value="DIPROSES_DICETAK" <?= $statusFilter === 'DIPROSES_DICETAK' ? 'selected' : '' ?>>Diproses / Dicetak</option>
                 <option value="SIAP_DIAMBIL" <?= $statusFilter === 'SIAP_DIAMBIL' ? 'selected' : '' ?>>Siap Diambil</option>
                 <option value="SELESAI" <?= $statusFilter === 'SELESAI' ? 'selected' : '' ?>>Selesai</option>
@@ -77,7 +78,7 @@
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="id_pesanan" value="<?= $p['id_pesanan'] ?>">
                                 <select name="status_pesanan" class="form-select form-select-sm" style="width:145px;">
-                                    <?php foreach (['MENUNGGU_KONFIRMASI','DIPROSES_DICETAK','PERLU_REVISI','SIAP_DIAMBIL','SELESAI','DIBATALKAN'] as $st): ?>
+                                    <?php foreach (['MENUNGGU_KONFIRMASI','SUDAH_DIBAYAR','DIPROSES_DICETAK','PERLU_REVISI','SIAP_DIAMBIL','SELESAI','DIBATALKAN'] as $st): ?>
                                         <option value="<?= $st ?>" <?= $p['status_pesanan'] === $st ? 'selected' : '' ?>><?= $st ?></option>
                                     <?php endforeach; ?>
                                 </select>

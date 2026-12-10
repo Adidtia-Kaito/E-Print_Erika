@@ -48,7 +48,7 @@ class AntreanService
         }
 
         // Klasifikasi ulang antrean yang belum dikerjakan
-        $menunggu = $this->db->table('antrean')->where('status_antrean', 'MENUNGGU')->get()->getResultArray();
+        $menunggu = $this->db->table('antrean')->whereIn('status_antrean', ['MENUNGGU', 'SUDAH_DIBAYAR'])->get()->getResultArray();
         foreach ($menunggu as $a) {
             $jenisBaru = $this->tentukanJenis((int) $a['durasi_menit'], $menit);
             if ($jenisBaru !== $a['jenis_antrean']) {
@@ -145,13 +145,14 @@ class AntreanService
     public function daftarJalur(string $jenis): array
     {
         $builder = $this->db->table('antrean a')
-            ->select('a.*, p.kode_pesanan, p.nama_pesanan, p.tipe_pesanan, p.nama_pembeli, pl.nama_lengkap AS nama_pelanggan')
+            ->select('a.*, p.kode_pesanan, p.nama_pesanan, p.tipe_pesanan, p.nama_pembeli, p.status_pembayaran, pl.nama_lengkap AS nama_pelanggan')
             ->join('pesanan p', 'p.id_pesanan = a.id_pesanan', 'left')
             ->join('pelanggan pl', 'pl.id_pelanggan = p.id_pelanggan', 'left')
             ->where('a.jenis_antrean', $jenis)
-            ->whereIn('a.status_antrean', ['MENUNGGU', 'DIKERJAKAN']);
+            ->whereIn('a.status_antrean', ['MENUNGGU', 'SUDAH_DIBAYAR', 'DIKERJAKAN']);
 
         $builder->orderBy("(a.status_antrean = 'DIKERJAKAN')", 'DESC', false);
+        $builder->orderBy("(a.status_antrean = 'SUDAH_DIBAYAR')", 'DESC', false);
         if ($jenis === 'BESAR') {
             $builder->orderBy('a.estimasi_siap', 'ASC');
         }
@@ -159,8 +160,8 @@ class AntreanService
 
         $rows = $builder->get()->getResultArray();
 
-        // Urutan FIFO murni (hanya yang MENUNGGU) sebagai pembanding
-        $fifo = array_values(array_filter($rows, static fn ($r) => $r['status_antrean'] === 'MENUNGGU'));
+        // Urutan FIFO murni (hanya yang belum dikerjakan) sebagai pembanding
+        $fifo = array_values(array_filter($rows, static fn ($r) => in_array($r['status_antrean'], ['MENUNGGU', 'SUDAH_DIBAYAR'], true)));
         usort($fifo, static function ($a, $b) {
             return [$a['waktu_masuk'], $a['id_antrean']] <=> [$b['waktu_masuk'], $b['id_antrean']];
         });
@@ -175,7 +176,7 @@ class AntreanService
         foreach ($rows as &$r) {
             $r['urutan']    = ++$nomor;
             $r['dimajukan'] = false;
-            if ($r['status_antrean'] === 'MENUNGGU') {
+            if (in_array($r['status_antrean'], ['MENUNGGU', 'SUDAH_DIBAYAR'], true)) {
                 $posisiBaru     = $nomor - 1 - $jumlahDikerjakan;
                 $r['dimajukan'] = $posisiBaru < $posisiFifo[$r['id_antrean']];
             }

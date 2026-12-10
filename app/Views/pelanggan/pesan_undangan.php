@@ -18,18 +18,19 @@ ob_start();
             <p class="text-[11px] text-muted mt-1">Minimal pemesanan <strong>30 pcs</strong>. Diskon grosir otomatis 10% (&ge;300 pcs) &amp; 15% (&ge;500 pcs).</p>
         </div>
         <div>
-            <label class="block text-[13px] font-semibold text-ink mb-1.5">Nama Mempelai / Acara</label>
-            <input type="text" data-spec-field="nama_acara" placeholder="Contoh: Anisa &amp; Rizki" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
+            <label class="block text-[13px] font-semibold text-ink mb-1.5">Nama Mempelai / Acara <span class="text-magenta">*</span></label>
+            <input type="text" data-spec-field="nama_acara" data-required-when-no-file="Nama Mempelai / Acara" placeholder="Contoh: Anisa &amp; Rizki" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
         </div>
         <div>
-            <label class="block text-[13px] font-semibold text-ink mb-1.5">Tanggal &amp; Waktu Acara</label>
-            <input type="text" data-spec-field="tanggal_waktu" placeholder="Sabtu, 12 Des 2026 • 10.00 WIB" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
+            <label class="block text-[13px] font-semibold text-ink mb-1.5">Tanggal &amp; Waktu Acara <span class="text-magenta">*</span></label>
+            <input type="text" data-spec-field="tanggal_waktu" data-required-when-no-file="Tanggal &amp; Waktu Acara" placeholder="Sabtu, 12 Des 2026 • 10.00 WIB" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
         </div>
         <div>
-            <label class="block text-[13px] font-semibold text-ink mb-1.5">Lokasi Acara</label>
-            <input type="text" data-spec-field="lokasi_acara" placeholder="Gedung Serbaguna Bunga Melati, Medan" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
+            <label class="block text-[13px] font-semibold text-ink mb-1.5">Lokasi Acara <span class="text-magenta">*</span></label>
+            <input type="text" data-spec-field="lokasi_acara" data-required-when-no-file="Lokasi Acara" placeholder="Gedung Serbaguna Bunga Melati, Medan" class="w-full h-[44px] px-4 rounded-[10px] border border-line text-[14px] text-ink focus:outline-none focus:border-primary">
         </div>
     </div>
+    <p class="text-[12px] text-muted">Jika tidak mengunggah file desain sendiri (pakai template/default), wajib mengisi Nama Mempelai/Acara, Tanggal &amp; Waktu, dan Lokasi Acara.</p>
 </div>
 <?php
 $extraSectionsHtml = ob_get_clean();

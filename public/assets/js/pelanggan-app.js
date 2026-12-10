@@ -467,14 +467,23 @@
         },
 
         addProdukItem(produk, qty = 1) {
-            if (produk.stok_habis) {
+            if (produk.stok_habis || Number(produk.stok || 0) <= 0) {
                 ErikaUI.toast('Maaf, stok produk ini sedang habis.', 'warning');
-                return;
+                return false;
             }
+            const jumlahTambah = Math.max(1, parseInt(qty, 10) || 1);
+            const maxStok = Number(produk.stok || 0);
             const items = this.getItems();
             const existing = items.find((i) => i.type === 'produk' && Number(i.id_produk) === Number(produk.id_produk));
+            const currentQty = existing ? Number(existing.jumlah || 0) : 0;
+
+            if (maxStok > 0 && (currentQty + jumlahTambah) > maxStok) {
+                ErikaUI.toast(`Stok ${produk.nama_produk} hanya tersisa ${maxStok} ${produk.satuan || 'pcs'} (di keranjang: ${currentQty}).`, 'warning');
+                return false;
+            }
+
             if (existing) {
-                existing.jumlah += qty;
+                existing.jumlah += jumlahTambah;
                 existing.sub_total = existing.jumlah * Number(produk.harga_jual);
             } else {
                 items.push({
@@ -485,13 +494,14 @@
                     sku: produk.sku,
                     satuan: produk.satuan,
                     harga_jual: Number(produk.harga_jual),
-                    jumlah: qty,
-                    sub_total: qty * Number(produk.harga_jual),
+                    jumlah: jumlahTambah,
+                    sub_total: jumlahTambah * Number(produk.harga_jual),
                     added_at: new Date().toISOString()
                 });
             }
             this.saveItems(items);
-            ErikaUI.toast(`${produk.nama_produk} ditambahkan ke keranjang!`, 'success');
+            ErikaUI.toast(`${produk.nama_produk} (${jumlahTambah} ${produk.satuan || 'pcs'}) ditambahkan ke keranjang!`, 'success');
+            return true;
         },
 
         async removeItem(cartId) {
@@ -1020,6 +1030,17 @@
                 el.addEventListener('change', () => this.triggerEstimasi());
             });
 
+            // Hapus highlight merah saat pengguna mulai mengetik pada input wajib tanpa file
+            document.querySelectorAll('[data-required-when-no-file]').forEach((el) => {
+                if (el.dataset.reqBound) return;
+                el.dataset.reqBound = '1';
+                el.addEventListener('input', () => {
+                    if (el.value.trim() !== '') {
+                        el.classList.remove('border-red-500', 'ring-2', 'ring-red-200');
+                    }
+                });
+            });
+
             // Quick dimension preset chips
             document.querySelectorAll('[data-preset-dim]').forEach((chip) => {
                 if (chip.dataset.bound) return;
@@ -1176,6 +1197,27 @@
             if (Number(lay.butuh_file) === 1 && this.state.selectedFiles.length === 0) {
                 ErikaUI.toast('Silakan unggah minimal 1 file cetak (.pdf, .doc, .docx, .jpg, .png) terlebih dahulu.', 'warning');
                 return;
+            }
+
+            if (this.state.selectedFiles.length === 0) {
+                const reqEls = Array.from(document.querySelectorAll('[data-required-when-no-file]'));
+                const missing = [];
+                reqEls.forEach((el) => {
+                    el.classList.remove('border-red-500', 'ring-2', 'ring-red-200');
+                    if (el.value.trim() === '') {
+                        el.classList.add('border-red-500', 'ring-2', 'ring-red-200');
+                        missing.push({
+                            el,
+                            label: el.getAttribute('data-required-when-no-file') || 'Isian wajib'
+                        });
+                    }
+                });
+                if (missing.length > 0) {
+                    missing[0].el.focus();
+                    missing[0].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    ErikaUI.toast('Tanpa file desain (template/default), wajib mengisi: ' + missing.map((m) => m.label).join(', '), 'warning');
+                    return;
+                }
             }
 
             const payload = this.getFormPayload();

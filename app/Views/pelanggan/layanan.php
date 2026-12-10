@@ -84,6 +84,58 @@
     </div>
 </div>
 
+<!-- Modal Detail Produk ATK -->
+<div id="modal-detail-produk" class="hidden fixed inset-0 z-50 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeDetailProdukModal()">
+    <div class="w-full max-w-lg bg-white rounded-[20px] shadow-2xl border border-line p-7 space-y-5">
+        <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="det-atk-sku" class="inline-block px-2.5 py-1 rounded-md bg-yellow/25 text-ink text-[11px] font-bold"></span>
+                <span id="det-atk-kat" class="inline-block px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[11px] font-bold"></span>
+                <span id="det-atk-stok-badge" class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
+            </div>
+            <button type="button" onclick="closeDetailProdukModal()" class="p-1.5 rounded-lg text-muted hover:bg-surface shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div id="det-atk-img-wrap" class="hidden h-44 rounded-2xl bg-surface border border-line overflow-hidden">
+            <img id="det-atk-img" src="" alt="" class="w-full h-full object-contain">
+        </div>
+
+        <div>
+            <h3 id="det-atk-nama" class="font-extrabold text-[22px] text-ink"></h3>
+            <p id="det-atk-merek" class="text-[13px] font-semibold text-muted mt-0.5"></p>
+            <p id="det-atk-desc" class="text-[14px] text-muted leading-relaxed mt-3"></p>
+        </div>
+
+        <div class="rounded-xl bg-surface border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="block text-[11px] text-muted">Harga Satuan</span>
+                <div class="flex items-baseline gap-1">
+                    <span id="det-atk-harga" class="text-[20px] font-extrabold text-primary"></span>
+                    <span id="det-atk-satuan" class="text-[12px] text-muted"></span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-[12px] font-semibold text-ink mr-1">Jumlah:</span>
+                <button type="button" onclick="adjustAtkModalQty(-1)" class="w-9 h-9 rounded-lg border border-line bg-white hover:bg-slate-100 font-bold text-[16px] text-ink flex items-center justify-center transition">&minus;</button>
+                <input id="det-atk-qty" type="number" min="1" value="1" oninput="updateAtkModalSubtotal()" class="w-16 h-9 text-center rounded-lg border border-line bg-white text-[14px] font-bold text-ink focus:outline-none focus:border-primary">
+                <button type="button" onclick="adjustAtkModalQty(1)" class="w-9 h-9 rounded-lg border border-line bg-white hover:bg-slate-100 font-bold text-[16px] text-ink flex items-center justify-center transition">+</button>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-line flex items-center justify-between gap-4">
+            <div>
+                <span class="block text-[11px] text-muted">Subtotal</span>
+                <span id="det-atk-subtotal" class="text-[20px] font-extrabold text-ink">Rp 0</span>
+            </div>
+            <button id="det-atk-btn-add" type="button" onclick="confirmAddAtkFromModal()" class="bg-primary hover:bg-[#212675] text-white font-semibold text-[14px] px-6 py-3 rounded-[12px] transition">
+                + Tambah ke Keranjang
+            </button>
+        </div>
+    </div>
+</div>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -119,6 +171,97 @@ function openDetailModal(idLayanan) {
 
 function closeDetailModal() {
     document.getElementById('modal-detail-layanan').classList.add('hidden');
+}
+
+let selectedProdukModal = null;
+
+function openDetailProdukModal(idProduk) {
+    const p = (katalogData.produk_atk || []).find((item) => Number(item.id_produk) === Number(idProduk));
+    if (!p) return;
+    selectedProdukModal = p;
+
+    const stok = Math.max(0, Number(p.stok || 0));
+    const stokHabis = Boolean(p.stok_habis) || stok <= 0;
+
+    document.getElementById('det-atk-sku').textContent = p.sku || '-';
+    document.getElementById('det-atk-kat').textContent = p.nama_kategori || 'Produk ATK';
+
+    const stokBadge = document.getElementById('det-atk-stok-badge');
+    stokBadge.textContent = stokHabis ? 'Stok Habis' : `Stok: ${stok} ${p.satuan || 'pcs'}`;
+    stokBadge.className = `inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${
+        stokHabis ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+    }`;
+
+    const imgWrap = document.getElementById('det-atk-img-wrap');
+    const imgEl = document.getElementById('det-atk-img');
+    if (p.gambar) {
+        imgEl.src = `${window.ERIKA_CONFIG.baseUrl}/${p.gambar}`;
+        imgEl.alt = p.nama_produk || '';
+        imgWrap.classList.remove('hidden');
+    } else {
+        imgWrap.classList.add('hidden');
+    }
+
+    document.getElementById('det-atk-nama').textContent = p.nama_produk || '-';
+    document.getElementById('det-atk-merek').textContent = `${p.merek || 'Perlengkapan ATK'} • Satuan ${p.satuan || 'pcs'}`;
+    document.getElementById('det-atk-desc').textContent = p.deskripsi || 'Produk alat tulis & perlengkapan kantor berkualitas siap beli di Percetakan Erika.';
+    document.getElementById('det-atk-harga').textContent = erikaFormatRp(p.harga_jual);
+    document.getElementById('det-atk-satuan').textContent = `/ ${p.satuan || 'pcs'}`;
+
+    const qtyInput = document.getElementById('det-atk-qty');
+    qtyInput.min = 1;
+    qtyInput.max = Math.max(1, stok);
+    qtyInput.value = 1;
+    qtyInput.disabled = stokHabis;
+
+    const addBtn = document.getElementById('det-atk-btn-add');
+    addBtn.disabled = stokHabis;
+    addBtn.className = stokHabis
+        ? 'bg-slate-200 text-slate-500 cursor-not-allowed font-semibold text-[14px] px-6 py-3 rounded-[12px]'
+        : 'bg-primary hover:bg-[#212675] text-white font-semibold text-[14px] px-6 py-3 rounded-[12px] transition';
+    addBtn.textContent = stokHabis ? 'Stok Habis' : '+ Tambah ke Keranjang';
+
+    updateAtkModalSubtotal();
+    document.getElementById('modal-detail-produk').classList.remove('hidden');
+}
+
+function closeDetailProdukModal() {
+    document.getElementById('modal-detail-produk').classList.add('hidden');
+    selectedProdukModal = null;
+}
+
+function adjustAtkModalQty(delta) {
+    const qtyInput = document.getElementById('det-atk-qty');
+    if (!qtyInput || !selectedProdukModal) return;
+    const maxStok = Math.max(1, Number(selectedProdukModal.stok || 1));
+    let val = (parseInt(qtyInput.value, 10) || 1) + delta;
+    val = Math.max(1, Math.min(maxStok, val));
+    qtyInput.value = val;
+    updateAtkModalSubtotal();
+}
+
+function updateAtkModalSubtotal() {
+    const qtyInput = document.getElementById('det-atk-qty');
+    const subEl = document.getElementById('det-atk-subtotal');
+    if (!qtyInput || !subEl || !selectedProdukModal) return;
+    const maxStok = Math.max(1, Number(selectedProdukModal.stok || 1));
+    let qty = parseInt(qtyInput.value, 10);
+    if (isNaN(qty) || qty < 1) qty = 1;
+    if (qty > maxStok) {
+        qty = maxStok;
+        qtyInput.value = qty;
+    }
+    subEl.textContent = erikaFormatRp(Number(selectedProdukModal.harga_jual || 0) * qty);
+}
+
+function confirmAddAtkFromModal() {
+    if (!selectedProdukModal) return;
+    const qtyInput = document.getElementById('det-atk-qty');
+    const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10) || 1);
+    const added = ErikaCart.addProdukItem(selectedProdukModal, qty);
+    if (added !== false) {
+        closeDetailProdukModal();
+    }
 }
 
 function setActiveTab(tabValue) {
@@ -232,7 +375,7 @@ function renderCatalogItems() {
                                 <span class="px-2.5 py-0.5 rounded bg-yellow/25 text-ink text-[11px] font-bold">${erikaEscapeHtml(p.sku)}</span>
                                 ${stokHabis
                                     ? `<span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-bold">Stok Habis</span>`
-                                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Tersedia</span>`
+                                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Stok: ${Number(p.stok || 0)}</span>`
                                 }
                             </div>
                             <h3 class="font-bold text-[16px] text-ink">${erikaEscapeHtml(p.nama_produk)}</h3>
@@ -243,16 +386,21 @@ function renderCatalogItems() {
                                 <span class="text-[18px] font-extrabold text-primary">${erikaFormatRp(p.harga_jual)}</span>
                                 <span class="text-[11px] text-muted">/ ${erikaEscapeHtml(p.satuan)}</span>
                             </div>
-                            <button type="button"
-                                ${stokHabis ? 'disabled' : `onclick="addAtkByIndex(${idx})"`}
-                                data-atk-id="${p.id_produk}"
-                                class="w-full h-[40px] rounded-[10px] font-semibold text-[13px] transition flex items-center justify-center gap-1.5 ${
-                                    stokHabis
-                                        ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                                        : 'bg-primary hover:bg-[#212675] text-white'
-                                }">
-                                ${stokHabis ? 'Stok Habis' : '+ Tambah ke Keranjang'}
-                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openDetailProdukModal(${p.id_produk})" class="h-[40px] rounded-[10px] border border-line bg-white hover:bg-surface text-ink font-semibold text-[13px] transition">
+                                    Detail
+                                </button>
+                                <button type="button"
+                                    ${stokHabis ? 'disabled' : `onclick="addAtkByIndex(${idx})"`}
+                                    data-atk-id="${p.id_produk}"
+                                    class="h-[40px] rounded-[10px] font-semibold text-[13px] transition flex items-center justify-center gap-1 ${
+                                        stokHabis
+                                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                            : 'bg-primary hover:bg-[#212675] text-white'
+                                    }">
+                                    ${stokHabis ? 'Habis' : '+ Keranjang'}
+                                </button>
+                            </div>
                         </div>
                     </div>`;
             }).join('');

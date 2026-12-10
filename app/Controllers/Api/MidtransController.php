@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
+use App\Libraries\AntreanService;
 use App\Models\PembayaranModel;
 use App\Models\PesananModel;
 use Midtrans\Config as MidtransConfig;
@@ -112,7 +113,23 @@ class MidtransController extends BaseController
                 $pesananSaatIni = $pesananModel->find($pembayaran['id_pesanan']);
 
                 if ($pesananSaatIni && $pesananSaatIni['status_pesanan'] === 'MENUNGGU_KONFIRMASI') {
-                    $pesananData['status_pesanan'] = 'DIPROSES_DICETAK';
+                    $pesananData['status_pesanan'] = 'SUDAH_DIBAYAR';
+                }
+
+                $antreanRow = $db->table('antrean')->where('id_pesanan', $pembayaran['id_pesanan'])->get()->getRowArray();
+                if ($antreanRow) {
+                    if ($antreanRow['status_antrean'] === 'MENUNGGU') {
+                        $db->table('antrean')
+                            ->where('id_antrean', $antreanRow['id_antrean'])
+                            ->update(['status_antrean' => 'SUDAH_DIBAYAR']);
+                    }
+                } else {
+                    $idAntrean = (new AntreanService($db))->buatUntukPesanan((int) $pembayaran['id_pesanan']);
+                    if ($idAntrean) {
+                        $db->table('antrean')
+                            ->where('id_antrean', $idAntrean)
+                            ->update(['status_antrean' => 'SUDAH_DIBAYAR']);
+                    }
                 }
             }
 

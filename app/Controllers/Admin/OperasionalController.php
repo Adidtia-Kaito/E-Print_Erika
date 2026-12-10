@@ -51,7 +51,7 @@ class OperasionalController extends BaseController
         $idPesanan = (int) $this->request->getPost('id_pesanan');
         $status    = (string) $this->request->getPost('status_pesanan');
 
-        $valid = ['MENUNGGU_KONFIRMASI', 'DIPROSES_DICETAK', 'PERLU_REVISI', 'SIAP_DIAMBIL', 'SELESAI', 'DIBATALKAN'];
+        $valid = ['MENUNGGU_KONFIRMASI', 'SUDAH_DIBAYAR', 'DIPROSES_DICETAK', 'PERLU_REVISI', 'SIAP_DIAMBIL', 'SELESAI', 'DIBATALKAN'];
         if (! in_array($status, $valid, true)) {
             return redirect()->back()->with('error', 'Status pesanan tidak valid.');
         }
@@ -68,7 +68,12 @@ class OperasionalController extends BaseController
 
         // Pesanan yang mulai diproses otomatis masuk antrean (jalur ditentukan dari durasi)
         $info = '';
-        if ($status === 'DIPROSES_DICETAK') {
+        if ($status === 'SUDAH_DIBAYAR') {
+            $db->table('antrean')
+                ->where('id_pesanan', $idPesanan)
+                ->where('status_antrean', 'MENUNGGU')
+                ->update(['status_antrean' => 'SUDAH_DIBAYAR']);
+        } elseif ($status === 'DIPROSES_DICETAK') {
             $svc = new AntreanService($db);
             $id  = $svc->buatUntukPesanan($idPesanan);
             if ($id) {
@@ -104,7 +109,7 @@ class OperasionalController extends BaseController
         $idAntrean = (int) $this->request->getPost('id_antrean');
         $status    = (string) $this->request->getPost('status_antrean');
 
-        if (! in_array($status, ['MENUNGGU', 'DIKERJAKAN', 'SIAP_DIAMBIL', 'SELESAI'], true)) {
+        if (! in_array($status, ['MENUNGGU', 'SUDAH_DIBAYAR', 'DIKERJAKAN', 'SIAP_DIAMBIL', 'SELESAI'], true)) {
             return redirect()->back()->with('error', 'Status antrean tidak valid.');
         }
 
@@ -130,7 +135,9 @@ class OperasionalController extends BaseController
 
         // Sinkronkan status pesanan dengan status antrean
         $pesananUpdate = null;
-        if ($status === 'DIKERJAKAN') {
+        if ($status === 'SUDAH_DIBAYAR') {
+            $pesananUpdate = ['status_pesanan' => 'SUDAH_DIBAYAR'];
+        } elseif ($status === 'DIKERJAKAN') {
             $pesananUpdate = ['status_pesanan' => 'DIPROSES_DICETAK'];
         } elseif ($status === 'SIAP_DIAMBIL') {
             $pesananUpdate = ['status_pesanan' => 'SIAP_DIAMBIL', 'waktu_siap' => $now];
@@ -204,9 +211,20 @@ class OperasionalController extends BaseController
                 'waktu_dibayar'     => $aksi === 'TERKONFIRMASI' ? date('Y-m-d H:i:s') : null,
             ]);
 
-            $db->table('pesanan')->where('id_pesanan', $pay['id_pesanan'])->update([
+            $pesananUpdate = [
                 'status_pembayaran' => $aksi === 'TERKONFIRMASI' ? 'LUNAS' : 'DIBATALKAN',
-            ]);
+            ];
+            if ($aksi === 'TERKONFIRMASI') {
+                $pesanan = $db->table('pesanan')->where('id_pesanan', $pay['id_pesanan'])->get()->getRowArray();
+                if ($pesanan && $pesanan['status_pesanan'] === 'MENUNGGU_KONFIRMASI') {
+                    $pesananUpdate['status_pesanan'] = 'SUDAH_DIBAYAR';
+                }
+                $db->table('antrean')
+                    ->where('id_pesanan', $pay['id_pesanan'])
+                    ->where('status_antrean', 'MENUNGGU')
+                    ->update(['status_antrean' => 'SUDAH_DIBAYAR']);
+            }
+            $db->table('pesanan')->where('id_pesanan', $pay['id_pesanan'])->update($pesananUpdate);
         }
 
         return redirect()->back()->with('success', 'Status pembayaran berhasil diperbarui.');

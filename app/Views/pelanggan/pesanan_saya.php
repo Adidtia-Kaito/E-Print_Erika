@@ -95,6 +95,7 @@ const apiBase = (path) => `${window.ERIKA_CONFIG.siteUrl}/${path.replace(/^\/+/,
 
 const STATUS_BADGES = {
     MENUNGGU_KONFIRMASI: { label: 'Menunggu Konfirmasi', cls: 'bg-yellow/25 text-ink border border-yellow/40' },
+    SUDAH_DIBAYAR:       { label: 'Sudah Dibayar',       cls: 'bg-sky-100 text-sky-700 border border-sky-200' },
     DIPROSES_DICETAK:    { label: 'Diproses / Dicetak',  cls: 'bg-cyan/15 text-cyan border border-cyan/30' },
     PERLU_REVISI:        { label: 'Perlu Revisi',        cls: 'bg-magenta/15 text-magenta border border-magenta/30' },
     SIAP_DIAMBIL:        { label: 'Siap Diambil',        cls: 'bg-primary/15 text-primary border border-primary/30' },
